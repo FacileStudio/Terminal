@@ -6,6 +6,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-26
+
+### Added
+
+- DEC private mode `2031` color scheme update notifications (`CSI ? 2031 h/l/$p`, `CSI ? 996 n` -> `CSI ? 997 ; 1/2 n`) wired to terminal background luminance changes.
+
+### Fixed
+
+- Validated `1..=4` hex digits per component in `parse_legacy_color` to prevent shift overflows on malformed OSC color sequences.
+- Decremented `total_bytes` in `delete_kitty_images` (`d=I` and siblings) and `clear_all_kitty_state` so live Kitty images are not evicted prematurely.
+- Applied background-color-erase (BCE) on scrolled, inserted, deleted, and cleared blank lines so inverse/underline/strikethrough attributes no longer bleed onto blank rows.
+- Preserved the active live config on hot-reload parse errors and preserved parsed `[renderer]`/fonts/bindings when a named or adaptive theme fails to load.
+- Saved and restored primary-screen cursor style across alt-screen transitions so exiting `nvim` keeps the shell's cursor shape.
+- Extended block cursor width to 2 cells on wide (CJK) characters across Metal, WGSL, GLSL, and CPU grid renderers.
+- Bounded Vulkan `acquire_next_image` with a 16ms timeout so hidden Wayland windows never block main-thread terminal query replies.
+
 ## [0.2.1] - 2026-12-26
 
 ### Fixed

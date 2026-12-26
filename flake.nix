@@ -52,7 +52,7 @@
     in {
       packages.default = pkgs.rustPlatform.buildRustPackage {
         pname = "terminal";
-        version = "0.2.1";
+        version = "0.3.0";
         src = ./.;
         cargoLock.lockFile = ./Cargo.lock;
         cargoBuildFlags = ["-p" "terminal"];

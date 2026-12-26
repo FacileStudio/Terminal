@@ -861,7 +861,7 @@ dependencies = [
 
 [[package]]
 name = "corcovado"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "criterion",
  "libc",
@@ -4237,7 +4237,7 @@ dependencies = [
 
 [[package]]
 name = "sugarloaf"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "ash",
  "baremetal",
@@ -4357,7 +4357,7 @@ dependencies = [
 
 [[package]]
 name = "teletypewriter"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "corcovado",
  "dirs",
@@ -4392,7 +4392,7 @@ dependencies = [
 
 [[package]]
 name = "terminal"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "base64",
  "bitflags 2.13.2",
@@ -4427,7 +4427,7 @@ dependencies = [
 
 [[package]]
 name = "terminal-backend"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "base64",
  "dirs",
@@ -4444,11 +4444,11 @@ dependencies = [
 
 [[package]]
 name = "terminal-fonts"
-version = "0.2.1"
+version = "0.3.0"
 
 [[package]]
 name = "terminal-grapheme-width"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "phf",
  "ucd-trie",
@@ -4456,7 +4456,7 @@ dependencies = [
 
 [[package]]
 name = "terminal-graphics"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "image",
  "log",
@@ -4469,7 +4469,7 @@ dependencies = [
 
 [[package]]
 name = "terminal-grid"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "rapidhash",
  "rustc-hash 2.1.3",
@@ -4480,7 +4480,7 @@ dependencies = [
 
 [[package]]
 name = "terminal-unicode"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "unicode-segmentation",
  "unicode-width-16",
@@ -4488,7 +4488,7 @@ dependencies = [
 
 [[package]]
 name = "terminal-vt"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "base64",
  "bitflags 2.13.2",
@@ -4521,7 +4521,7 @@ dependencies = [
 
 [[package]]
 name = "terminal-window"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "ahash",
  "atomic-waker",
