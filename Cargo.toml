@@ -99,7 +99,7 @@ members = [
 resolver = "2"
 
 [workspace.package]
-version = "0.2.0"
+version = "0.2.1"
 authors = ["saravenpi"]
 edition = "2021"
 license = "MIT"
@@ -111,17 +111,17 @@ documentation = "https://forge.facile.studio/FacileStudio/Terminal#readme"
 readme = "README.md"
 
 [workspace.dependencies]
-teletypewriter = { path = "crates/pty", version = "0.2.0" }
-terminal-backend = { path = "crates/backend", version = "0.2.0" }
-terminal-window = { path = "crates/window", version = "0.2.0", default-features = false }
-terminal-grapheme-width = { path = "crates/grapheme-width", version = "0.2.0" }
-sugarloaf = { path = "crates/sugarloaf", version = "0.2.0" }
-corcovado = { path = "crates/corcovado", version = "0.2.0" }
-terminal-graphics = { path = "crates/graphics", version = "0.2.0" }
-terminal-fonts = { path = "crates/fonts", version = "0.2.0" }
-terminal-vt = { path = "crates/vt", version = "0.2.0" }
-terminal-grid = { path = "crates/grid", version = "0.2.0" }
-terminal-unicode = { path = "crates/unicode", version = "0.2.0" }
+teletypewriter = { path = "crates/pty", version = "0.2.1" }
+terminal-backend = { path = "crates/backend", version = "0.2.1" }
+terminal-window = { path = "crates/window", version = "0.2.1", default-features = false }
+terminal-grapheme-width = { path = "crates/grapheme-width", version = "0.2.1" }
+sugarloaf = { path = "crates/sugarloaf", version = "0.2.1" }
+corcovado = { path = "crates/corcovado", version = "0.2.1" }
+terminal-graphics = { path = "crates/graphics", version = "0.2.1" }
+terminal-fonts = { path = "crates/fonts", version = "0.2.1" }
+terminal-vt = { path = "crates/vt", version = "0.2.1" }
+terminal-grid = { path = "crates/grid", version = "0.2.1" }
+terminal-unicode = { path = "crates/unicode", version = "0.2.1" }
 
 raw-window-handle = { version = "0.6.2", features = ["std"] }
 parking_lot = { version = "0.12.5", features = [

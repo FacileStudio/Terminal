@@ -6,6 +6,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-26
+
+### Fixed
+
+- Fixed `cargo test -p terminal` compilation (`Island::height()` test) and isolated zsh integration tests from inherited prompt env vars and ZLE.
+- Fixed `env_vars` parsing with `split_once('=')` so values containing `=` are preserved, and guarded macOS cwd reset to only run when launched from `/`.
+- Hardened quake Unix socket binding with ownership/symlink checks and `0600` permissions.
+
+### Changed
+
+- Eliminated all remaining `filet` findings in `src/` and `gen.comment.inline` across the workspace, updating `.filet-baseline.json`.
+- Updated repository URLs to `https://forge.facile.studio/FacileStudio/Terminal`, listed workspace members explicitly, and added `-p terminal` to test targets in `justfile`, `flake.nix`, and CI.
+
+### Removed
+
+- Remaining dead Windows code (`platform_windows.rs`, `#[cfg(windows)]` guards), PowerShell integration (`rio.ps1`), and unused root dev-dependencies (`pretty_assertions`, `criterion`).
+
 ## [0.2.0] - 2026-12-26
 
 ### Changed
