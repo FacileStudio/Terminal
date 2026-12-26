@@ -38,25 +38,45 @@ impl Application<'_> {
         if Self::skip_window_event(&event) {
             return;
         }
-        let window_id: terminal_backend::event::WindowId = window_id.into();
-        if !self.router.routes.contains_key(&window_id) {
+        let id: terminal_backend::event::WindowId = window_id.into();
+        if !self.router.routes.contains_key(&id) {
             return;
         }
         match event {
-            WindowEvent::CloseRequested => self.handle_close_requested(event_loop, window_id),
-            WindowEvent::ModifiersChanged(m) => self.handle_modifiers_changed(window_id, m),
-            WindowEvent::MouseInput { state, button, .. } => self.handle_mouse_input(window_id, state, button),
-            WindowEvent::CursorMoved { position, .. } => self.handle_cursor_moved(window_id, position),
-            WindowEvent::MouseWheel { delta, phase, .. } => self.handle_mouse_wheel(window_id, delta, phase),
-            WindowEvent::KeyboardInput { is_synthetic: false, event, .. } => self.handle_keyboard_input(window_id, event),
-            WindowEvent::Ime(ime) => self.handle_ime(window_id, ime),
+            WindowEvent::CloseRequested => self.handle_close_requested(event_loop, id),
+            WindowEvent::RedrawRequested => self.handle_redraw_requested(event_loop, id),
+            WindowEvent::Ime(ime) => self.handle_ime(id, ime),
             WindowEvent::Touch(touch) => {
-                if let Some(route) = self.router.routes.get_mut(&window_id) {
+                if let Some(route) = self.router.routes.get_mut(&id) {
                     on_touch(route, touch, &mut self.router.clipboard);
                 }
             }
-            WindowEvent::RedrawRequested => self.handle_redraw_requested(event_loop, window_id),
-            other => self.handle_window_state_event(window_id, other),
+            other => self.dispatch_input_or_state(id, other),
+        }
+    }
+
+    fn dispatch_input_or_state(
+        &mut self,
+        id: terminal_backend::event::WindowId,
+        event: WindowEvent,
+    ) {
+        match event {
+            WindowEvent::ModifiersChanged(m) => self.handle_modifiers_changed(id, m),
+            WindowEvent::MouseInput { state, button, .. } => {
+                self.handle_mouse_input(id, state, button)
+            }
+            WindowEvent::CursorMoved { position, .. } => {
+                self.handle_cursor_moved(id, position)
+            }
+            WindowEvent::MouseWheel { delta, phase, .. } => {
+                self.handle_mouse_wheel(id, delta, phase)
+            }
+            WindowEvent::KeyboardInput {
+                is_synthetic: false,
+                event,
+                ..
+            } => self.handle_keyboard_input(id, event),
+            other => self.handle_window_state_event(id, other),
         }
     }
 
@@ -65,9 +85,7 @@ impl Application<'_> {
         event_loop: &ActiveEventLoop,
         window_id: terminal_backend::event::WindowId,
     ) {
-        if !cfg!(any(target_os = "macos", target_os = "windows"))
-            && self.config.confirm_before_quit
-        {
+        if !cfg!(target_os = "macos") && self.config.confirm_before_quit {
             if let Some(route) = self.router.routes.get_mut(&window_id) {
                 route.confirm_quit();
             }
@@ -130,7 +148,8 @@ impl Application<'_> {
             .screen
             .process_key_event(&key_event, &mut self.router.clipboard);
         route.request_redraw();
-        if key_event.state == ElementState::Released && self.config.hide_cursor_when_typing
+        if key_event.state == ElementState::Released
+            && self.config.hide_cursor_when_typing
         {
             route.window.winit_window.set_cursor_visible(false);
         }

@@ -10,10 +10,8 @@ pub mod kitty_keyboard;
 mod platform;
 #[cfg(all(target_os = "macos", not(test)))]
 mod platform_macos;
-#[cfg(not(any(target_os = "macos", target_os = "windows", test)))]
+#[cfg(not(any(target_os = "macos", test)))]
 mod platform_unix;
-#[cfg(all(target_os = "windows", not(test)))]
-mod platform_windows;
 
 #[cfg(test)]
 mod config_tests;
@@ -43,7 +41,12 @@ pub struct Binding<T> {
 
 impl<T: Eq> Binding<T> {
     #[inline]
-    pub fn is_triggered_by(&self, mode: BindingMode, mods: ModifiersState, input: &T) -> bool {
+    pub fn is_triggered_by(
+        &self,
+        mode: BindingMode,
+        mods: ModifiersState,
+        input: &T,
+    ) -> bool {
         self.trigger == *input
             && self.mods == mods
             && mode.contains(self.mode.clone())

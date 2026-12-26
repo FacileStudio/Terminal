@@ -61,7 +61,10 @@ pub trait CellMetricsSource {
         font_size: f32,
         line_height: f32,
         scale: f32,
-    ) -> (TextDimensions, terminal_backend::sugarloaf::layout::CellMetrics);
+    ) -> (
+        TextDimensions,
+        terminal_backend::sugarloaf::layout::CellMetrics,
+    );
 }
 
 impl CellMetricsSource for Sugarloaf<'_> {
@@ -70,7 +73,10 @@ impl CellMetricsSource for Sugarloaf<'_> {
         font_size: f32,
         line_height: f32,
         scale: f32,
-    ) -> (TextDimensions, terminal_backend::sugarloaf::layout::CellMetrics) {
+    ) -> (
+        TextDimensions,
+        terminal_backend::sugarloaf::layout::CellMetrics,
+    ) {
         self.compute_cell_metrics(font_size, line_height, scale)
     }
 }
@@ -114,33 +120,6 @@ impl Default for BorderConfig {
         Self {
             width: 2.0,
             color: [0.8, 0.8, 0.8, 1.0],
-        }
-    }
-}
-
-impl ContextDimension {
-    pub fn build(
-        width: f32,
-        height: f32,
-        dimension: TextDimensions,
-        cell: terminal_backend::sugarloaf::layout::CellMetrics,
-        line_height: f32,
-        font_size: f32,
-        margin: terminal_backend::config::layout::Margin,
-    ) -> Self {
-        let (columns, lines) = dimension::compute(width, height, cell, margin, dimension.scale);
-        Self {
-            width,
-            height,
-            columns,
-            lines,
-            dimension,
-            margin,
-            line_height,
-            font_size,
-            original_font_size: font_size,
-            scaled_font_size: font_size * dimension.scale,
-            cell,
         }
     }
 }

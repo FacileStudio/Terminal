@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 use terminal_backend::config::Config as RioConfig;
 use terminal_window::dpi::PhysicalSize;
 use terminal_window::event_loop::ActiveEventLoop;
-#[cfg(not(any(target_os = "macos", windows)))]
+#[cfg(not(target_os = "macos"))]
 use terminal_window::platform::startup_notify::{
     self, EventLoopExtStartupNotify, WindowAttributesExtStartupNotify,
 };
@@ -31,8 +31,6 @@ pub struct RouteWindow<'a> {
     pub last_window_title: String,
     pub is_occluded: bool,
     pub needs_render_after_occlusion: bool,
-    #[cfg(target_os = "windows")]
-    pub initial_frame_rendered: bool,
     pub render_timestamp: Instant,
     #[cfg_attr(target_os = "macos", allow(dead_code))]
     pub vblank_interval: Duration,
@@ -97,7 +95,7 @@ fn build_winit_window(spec: &TargetWindowSpec<'_>) -> Window {
         window_builder = window_builder.with_visible(false);
     }
 
-    #[cfg(not(any(target_os = "macos", windows)))]
+    #[cfg(not(target_os = "macos"))]
     if let Some(token) = spec.event_loop.read_token_from_env() {
         log::debug!("Activating window with token: {token:?}");
         window_builder = window_builder.with_activation_token(token);
@@ -109,10 +107,7 @@ fn build_winit_window(spec: &TargetWindowSpec<'_>) -> Window {
     winit_window
 }
 
-fn build_screen<'a>(
-    winit_window: &Window,
-    spec: TargetWindowSpec<'_>,
-) -> Screen<'a> {
+fn build_screen<'a>(winit_window: &Window, spec: TargetWindowSpec<'_>) -> Screen<'a> {
     let properties = ScreenWindowProperties {
         size: winit_window.inner_size(),
         scale: winit_window.scale_factor(),
@@ -157,7 +152,9 @@ impl<'a> RouteWindow<'a> {
             let vblank = self.vblank_interval;
             let frames_elapsed = elapsed.as_nanos() / vblank.as_nanos();
             let next_frame_time = self.render_timestamp
-                + Duration::from_nanos((frames_elapsed + 1) as u64 * vblank.as_nanos() as u64);
+                + Duration::from_nanos(
+                    (frames_elapsed + 1) as u64 * vblank.as_nanos() as u64,
+                );
 
             if next_frame_time > now {
                 Some(next_frame_time.duration_since(now))
@@ -188,8 +185,6 @@ impl<'a> RouteWindow<'a> {
             last_window_title: String::new(),
             is_occluded: false,
             needs_render_after_occlusion: false,
-            #[cfg(target_os = "windows")]
-            initial_frame_rendered: false,
             winit_window,
             screen,
         }

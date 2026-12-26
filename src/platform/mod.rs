@@ -6,32 +6,10 @@ pub mod macos;
 /// terminal buffer, e.g. on file drag and drop.
 #[inline]
 pub fn shell_escape(s: &str) -> String {
+    const ESCAPED: &str = "\\ ()[]{}<>\"'`!#$&;|*?\t";
     let mut escaped = String::with_capacity(s.len());
     for c in s.chars() {
-        if matches!(
-            c,
-            '\\' | ' '
-                | '('
-                | ')'
-                | '['
-                | ']'
-                | '{'
-                | '}'
-                | '<'
-                | '>'
-                | '"'
-                | '\''
-                | '`'
-                | '!'
-                | '#'
-                | '$'
-                | '&'
-                | ';'
-                | '|'
-                | '*'
-                | '?'
-                | '\t'
-        ) {
+        if ESCAPED.contains(c) {
             escaped.push('\\');
         }
         escaped.push(c);
@@ -45,7 +23,10 @@ mod tests {
 
     #[test]
     fn plain_path_is_unchanged() {
-        assert_eq!(shell_escape("/usr/local/bin/rio"), "/usr/local/bin/rio");
+        assert_eq!(
+            shell_escape("/usr/local/bin/terminal"),
+            "/usr/local/bin/terminal"
+        );
     }
 
     #[test]

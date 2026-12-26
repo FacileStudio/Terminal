@@ -1,5 +1,6 @@
 use crate::event::EventProxy;
 use std::io::{BufRead, BufReader, Error, ErrorKind, Result as IoResult, Write};
+use std::os::unix::fs::{MetadataExt, PermissionsExt};
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -37,11 +38,14 @@ pub fn try_toggle_existing() -> bool {
     try_toggle_at(&socket_path())
 }
 
-fn spawn_listener_at<F>(path: &Path, on_toggle: F) -> IoResult<()>
-where
-    F: Fn() + Send + Sync + 'static,
-{
-    if path.exists() {
+fn bind_private_listener(path: &Path) -> IoResult<UnixListener> {
+    if let Ok(meta) = std::fs::symlink_metadata(path) {
+        if meta.file_type().is_symlink() || meta.uid() != unsafe { libc::getuid() } {
+            return Err(Error::new(
+                ErrorKind::PermissionDenied,
+                "quake socket not owned by user",
+            ));
+        }
         if UnixStream::connect(path).is_ok() {
             return Err(Error::new(
                 ErrorKind::AddrInUse,
@@ -51,6 +55,20 @@ where
         let _ = std::fs::remove_file(path);
     }
     let listener = UnixListener::bind(path)?;
+    if let Err(err) =
+        std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600))
+    {
+        let _ = std::fs::remove_file(path);
+        return Err(err);
+    }
+    Ok(listener)
+}
+
+fn spawn_listener_at<F>(path: &Path, on_toggle: F) -> IoResult<()>
+where
+    F: Fn() + Send + Sync + 'static,
+{
+    let listener = bind_private_listener(path)?;
     std::thread::spawn(move || {
         for stream in listener.incoming().flatten() {
             let _ = stream.set_read_timeout(Some(IO_TIMEOUT));
@@ -87,23 +105,15 @@ mod tests {
     use std::sync::mpsc;
 
     #[test]
-    fn socket_path_resolution() {
+    fn socket_path_and_toggle_roundtrip() {
         assert_eq!(
             socket_path_from(Some("/run/user/1000"), 1000),
             PathBuf::from("/run/user/1000/terminal-quake.sock")
         );
-        assert_eq!(
-            socket_path_from(Some(""), 501),
-            std::env::temp_dir().join("terminal-quake-501.sock")
-        );
-        assert_eq!(
-            socket_path_from(None, 501),
-            std::env::temp_dir().join("terminal-quake-501.sock")
-        );
-    }
+        let fallback = std::env::temp_dir().join("terminal-quake-501.sock");
+        assert_eq!(socket_path_from(Some(""), 501), fallback);
+        assert_eq!(socket_path_from(None, 501), fallback);
 
-    #[test]
-    fn toggle_roundtrip_and_stale_recovery() {
         let path = std::env::temp_dir()
             .join(format!("terminal-quake-test-{}.sock", std::process::id()));
         let _ = std::fs::remove_file(&path);

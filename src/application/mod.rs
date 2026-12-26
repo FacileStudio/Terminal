@@ -18,7 +18,7 @@ mod window_event;
 
 use crate::event::{EventPayload, EventProxy};
 use crate::renderer::utils::update_colors_based_on_theme;
-use crate::router::Router;
+use crate::router::{Router, WindowCreateOptions};
 use crate::scheduler::Scheduler;
 use crate::watcher::configuration_file_updates;
 use raw_window_handle::HasDisplayHandle;
@@ -74,7 +74,7 @@ impl Application<'_> {
         let scheduler = Scheduler::new(proxy);
         event_loop.listen_device_events(DeviceEvents::Never);
 
-        #[cfg(any(target_os = "macos", target_os = "windows"))]
+        #[cfg(target_os = "macos")]
         event_loop.set_confirm_before_quit(config.confirm_before_quit);
 
         terminal_window::notification::request_permission();
@@ -120,39 +120,33 @@ impl Application<'_> {
         }
     }
 
-    pub(super) fn handle_new_events(
-        &mut self,
-        event_loop: &ActiveEventLoop,
-        cause: StartCause,
-    ) {
-        if !matches!(
-            cause,
-            StartCause::Init | StartCause::CreateWindow | StartCause::MacOSReopen
-        ) {
+    pub(super) fn handle_new_events(&mut self, el: &ActiveEventLoop, cause: StartCause) {
+        let is_init = cause == StartCause::Init;
+        let is_reopen = cause == StartCause::MacOSReopen;
+        if !is_init && cause != StartCause::CreateWindow && !is_reopen {
             return;
         }
-        if cause == StartCause::MacOSReopen && !self.router.routes.is_empty() {
-            self.restore_minimized_on_reopen();
-            return;
+        if is_reopen && !self.router.routes.is_empty() {
+            return self.restore_minimized_on_reopen();
         }
-        self.start_theme_monitor(event_loop, cause);
-        let theme = self
-            .config
-            .force_theme
-            .map(|t| t.to_window_theme())
-            .or_else(|| event_loop.system_theme());
+        self.start_theme_monitor(el, cause);
+        let forced = self.config.force_theme.map(|t| t.to_window_theme());
+        let theme = forced.or_else(|| el.system_theme());
         update_colors_based_on_theme(&mut self.config, theme);
-
-        if cause == StartCause::Init && self.start_quake {
+        if is_init && self.start_quake {
             #[cfg(unix)]
             crate::quake_ipc::start_listener(self.event_proxy.clone());
-            self.toggle_quake_window(event_loop);
+            self.toggle_quake_window(el);
         } else {
-            self.router.create_window(
-                event_loop, self.event_proxy.clone(), &self.config, None, self.app_id.as_deref(),
-            );
+            let app_id = self.app_id.as_deref();
+            let opts = WindowCreateOptions {
+                app_id,
+                ..Default::default()
+            };
+            let (proxy, cfg) = (self.event_proxy.clone(), &self.config);
+            self.router.create_window(el, proxy, cfg, opts);
         }
-        if cause == StartCause::Init {
+        if is_init {
             self.setup_quake_hotkey();
         }
     }
@@ -193,40 +187,31 @@ impl Application<'_> {
     }
 
     #[cfg(target_os = "macos")]
-    pub(super) fn handle_open_urls(
-        &mut self,
-        active_event_loop: &ActiveEventLoop,
-        urls: Vec<String>,
-    ) {
-        if !self.config.navigation.is_native() {
-            for url in urls {
-                self.router.create_window(
-                    active_event_loop,
-                    self.event_proxy.clone(),
-                    &self.config,
-                    Some(url),
-                    self.app_id.as_deref(),
-                );
-            }
+    pub(super) fn handle_open_urls(&mut self, el: &ActiveEventLoop, urls: Vec<String>) {
+        let native = self.config.navigation.is_native();
+        let tab_id = native
+            .then(|| {
+                let routes = &self.router.routes;
+                let focused = routes.values().find(|r| r.window.is_focused);
+                focused
+                    .or_else(|| routes.values().next())
+                    .map(|r| r.window.winit_window.tabbing_identifier())
+            })
+            .flatten();
+        if native && tab_id.is_none() {
             return;
         }
-        let tab_id = self
-            .router
-            .routes
-            .values()
-            .find(|r| r.window.is_focused)
-            .or_else(|| self.router.routes.values().next())
-            .map(|r| r.window.winit_window.tabbing_identifier());
-
-        if let Some(tab_id) = tab_id {
-            for url in urls {
-                self.router.create_native_tab(
-                    active_event_loop,
-                    self.event_proxy.clone(),
-                    &self.config,
-                    Some(&tab_id),
-                    Some(url),
-                );
+        for url in urls {
+            let (proxy, cfg) = (self.event_proxy.clone(), &self.config);
+            let opts = WindowCreateOptions {
+                open_url: Some(url),
+                app_id: (!native).then_some(self.app_id.as_deref()).flatten(),
+                tab_id: tab_id.as_deref(),
+            };
+            if native {
+                self.router.create_native_tab(el, proxy, cfg, opts);
+            } else {
+                self.router.create_window(el, proxy, cfg, opts);
             }
         }
     }

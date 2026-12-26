@@ -35,8 +35,7 @@ impl Screen<'_> {
             &self.mouse,
             display_offset,
             (dim.columns, dim.lines),
-            margin.left,
-            margin.top,
+            (margin.left, margin.top),
             (dim.cell.cell_width, dim.cell.cell_height),
         )
     }
@@ -72,7 +71,12 @@ impl Screen<'_> {
         let current_grid = self.context_manager.current_grid();
         let (_, margin) = current_grid.current_context_with_computed_dimension();
         let layout = self.context_manager.current().dimension;
-        crate::mouse::calculate_side_by_pos(x, margin.left, layout.cell.cell_width, layout.width)
+        crate::mouse::calculate_side_by_pos(
+            x,
+            margin.left,
+            layout.cell.cell_width,
+            layout.width,
+        )
     }
 
     #[inline]

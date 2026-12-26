@@ -87,7 +87,8 @@ impl Screen<'_> {
                 self.hint_state.keyboard_input(&*terminal, '\x08');
             }
             _ => {
-                for character in key.text_with_all_modifiers().unwrap_or_default().chars() {
+                for character in key.text_with_all_modifiers().unwrap_or_default().chars()
+                {
                     let found = {
                         let terminal = self.context_manager.current().terminal.lock();
                         self.hint_state.keyboard_input(&*terminal, character)
@@ -121,10 +122,15 @@ impl Screen<'_> {
                 | Mode::DISAMBIGUATE_ESC_CODES
                 | Mode::REPORT_EVENT_TYPES,
         );
-        let ctrl_c0 =
-            (!kitty_seq).then(|| crate::bindings::ctrl_seq(&key.logical_key, text, mods)).flatten();
+        let ctrl_c0 = (!kitty_seq)
+            .then(|| crate::bindings::ctrl_seq(&key.logical_key, text, mods))
+            .flatten();
         if let Some(c0) = ctrl_c0 {
-            return if mods.alt_key() { vec![b'\x1b', c0] } else { vec![c0] };
+            return if mods.alt_key() {
+                vec![b'\x1b', c0]
+            } else {
+                vec![c0]
+            };
         }
         if Self::should_build_sequence(key, text, mode, mods) {
             return build_key_sequence(key, mods, mode);
@@ -194,11 +200,12 @@ impl Screen<'_> {
 
     #[inline]
     pub fn paste_from_clipboard(&mut self, text: String) {
-        #[cfg(windows)]
-        let text = terminal_backend::paste::from_windows_clipboard(text);
         let bracketed = self.get_mode().contains(Mode::BRACKETED_PASTE);
         if !self.search_active()
-            && self.renderer.confirm_paste.needs_confirmation(&text, bracketed)
+            && self
+                .renderer
+                .confirm_paste
+                .needs_confirmation(&text, bracketed)
         {
             self.renderer.confirm_paste.hold(text, bracketed);
             self.mark_dirty();

@@ -4,9 +4,11 @@ mod focus;
 mod lifecycle;
 mod pending_update;
 pub mod renderable;
+mod renderable_kitty;
 mod spawn;
 mod split_create;
 mod splits;
+mod start;
 mod tab_lookup;
 mod tab_meta;
 mod tab_order;
@@ -28,7 +30,8 @@ mod title_tests;
 
 pub use crate::layout::{ContextDimension, ContextGrid, ContextGridItem};
 #[cfg(test)]
-pub use spawn::create_mock_context;
+pub use start::create_mock_context;
+pub use start::ContextStartSpec;
 
 use crate::ansi::CursorShape;
 use crate::context::title::ContextTitle;
@@ -66,11 +69,8 @@ pub struct Context<T: EventListener> {
     pub terminal: Arc<TerminalLock<Crosswords<T>>>,
     pub renderable_content: RenderableContent,
     pub messenger: Messenger,
-    #[cfg(not(target_os = "windows"))]
     pub main_fd: Arc<i32>,
-    #[cfg(not(target_os = "windows"))]
     pub shell_pid: u32,
-    #[cfg(not(target_os = "windows"))]
     pub(super) child_terminator: teletypewriter::ChildTerminator,
     pub rich_text_id: usize,
     pub dimension: ContextDimension,
@@ -78,13 +78,13 @@ pub struct Context<T: EventListener> {
     pub title_dirty: bool,
     pub spawned_program: String,
     pub exited: bool,
-    pub(super) _io_thread: Option<JoinHandle<(Machine<teletypewriter::Pty, T>, performer::State)>>,
+    pub(super) _io_thread:
+        Option<JoinHandle<(Machine<teletypewriter::Pty, T>, performer::State)>>,
 }
 
 impl<T: EventListener> Drop for Context<T> {
     fn drop(&mut self) {
         let _ = self.messenger.channel.send(Msg::Shutdown);
-        #[cfg(not(target_os = "windows"))]
         let _ = self.child_terminator.hangup();
     }
 }
@@ -112,7 +112,6 @@ pub struct ContextManagerConfig {
     #[cfg(test)]
     pub dead_pty: bool,
     pub shell: Shell,
-    #[cfg(not(target_os = "windows"))]
     pub use_fork: bool,
     pub shell_integration: bool,
     pub working_dir: Option<String>,
@@ -182,67 +181,12 @@ pub fn process_open_url(
     if path_buf.is_file() {
         let mut args = editor.args;
         args.push(path_buf.display().to_string());
-        shell = Shell { program: editor.program, args };
+        shell = Shell {
+            program: editor.program,
+            args,
+        };
     } else if path_buf.is_dir() {
         working_dir = Some(path_buf.display().to_string());
     }
     (shell, working_dir)
-}
-
-impl<T: EventListener + Clone + Send + 'static> ContextManager<T> {
-    #[inline]
-    #[allow(clippy::too_many_arguments)]
-    pub fn start(
-        event_proxy: T,
-        window_id: WindowId,
-        rich_text_id: usize,
-        ctx_config: ContextManagerConfig,
-        size: ContextDimension,
-        scaled_margin: terminal_backend::config::layout::Margin,
-        sugarloaf_errors: Option<terminal_backend::sugarloaf::SugarloafErrors>,
-    ) -> Result<Self, Box<dyn std::error::Error>> {
-        let initial_context = Self::create_initial_context(
-            &event_proxy, window_id, rich_text_id, size, &ctx_config,
-        );
-        if let Some(errors) = sugarloaf_errors.filter(|e| !e.fonts_not_found.is_empty()) {
-            let report = terminal_backend::error::RioErrorType::FontsNotFound(errors.fonts_not_found);
-            let err = terminal_backend::error::RioError {
-                report,
-                level: terminal_backend::error::RioErrorLevel::Warning,
-            };
-            event_proxy.send_event(crate::event::RioEvent::ReportToAssistant(err), window_id);
-        }
-        let grid = ContextGrid::new(
-            initial_context, scaled_margin, ctx_config.split_color,
-            ctx_config.split_active_color, ctx_config.panel,
-        );
-        let mut manager = ContextManager {
-            current_index: 0, current_route: 0, window_focused: false, focused_route: None,
-            border_drag: None, contexts: smallvec::smallvec![grid],
-            capacity: DEFAULT_CONTEXT_CAPACITY, event_proxy, window_id, config: ctx_config,
-        };
-        manager.sync_window_title();
-        Ok(manager)
-    }
-
-    #[cfg(test)]
-    pub fn start_with_capacity(
-        capacity: usize,
-        event_proxy: T,
-        window_id: WindowId,
-    ) -> Result<Self, Box<dyn std::error::Error>> {
-        let config = ContextManagerConfig { dead_pty: true, ..ContextManagerConfig::default() };
-        let initial_context = Self::create_context(
-            event_proxy.clone(), window_id, 0, ContextDimension::default(), &config,
-        )?;
-        let grid = ContextGrid::new(
-            initial_context, terminal_backend::config::layout::Margin::default(),
-            config.split_color, config.split_active_color, config.panel,
-        );
-        Ok(ContextManager {
-            current_index: 0, current_route: 0, window_focused: false, focused_route: None,
-            border_drag: None, contexts: smallvec::smallvec![grid],
-            capacity, event_proxy, window_id, config,
-        })
-    }
 }

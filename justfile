@@ -13,7 +13,7 @@ run *args:
     cargo run -p terminal -- {{args}}
 
 test:
-    cargo test -p terminal-backend -p terminal-vt
+    cargo test -p terminal -p terminal-backend -p terminal-vt
 
 check:
     cargo check --workspace

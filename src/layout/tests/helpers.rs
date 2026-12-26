@@ -23,8 +23,18 @@ pub(super) fn cell_for(dims: TextDimensions) -> CellMetrics {
 }
 
 pub(super) fn dimension(scale: f32) -> ContextDimension {
-    let text = TextDimensions { scale, width: 18., height: 9. };
-    ContextDimension::build(WIDTH, HEIGHT, text, cell_for(text), 1.0, 14.0, Margin::default())
+    let text = TextDimensions {
+        scale,
+        width: 18.,
+        height: 9.,
+    };
+    ContextDimension::build(
+        (WIDTH, HEIGHT),
+        (text, cell_for(text)),
+        1.0,
+        14.0,
+        Margin::default(),
+    )
 }
 
 pub(super) fn context(scale: f32, id: usize) -> Context<VoidListener> {
@@ -32,8 +42,13 @@ pub(super) fn context(scale: f32, id: usize) -> Context<VoidListener> {
 }
 
 pub(super) fn grid(scale: f32) -> Grid {
-    let mut grid =
-        ContextGrid::new(context(scale, 0), Margin::default(), [0.; 4], [0.; 4], Panel::default());
+    let mut grid = ContextGrid::new(
+        context(scale, 0),
+        Margin::default(),
+        [0.; 4],
+        [0.; 4],
+        Panel::default(),
+    );
     grid.compute_layout().unwrap();
     grid
 }
@@ -59,5 +74,8 @@ pub(super) fn width(grid: &Grid, node: NodeId) -> f32 {
 
 #[track_caller]
 pub(super) fn assert_px(actual: f32, expected: f32) {
-    assert!((actual - expected).abs() <= 1.0, "expected {expected}px, got {actual}px");
+    assert!(
+        (actual - expected).abs() <= 1.0,
+        "expected {expected}px, got {actual}px"
+    );
 }

@@ -1,4 +1,4 @@
-#[cfg(not(any(target_os = "macos")))]
+#[cfg(not(target_os = "macos"))]
 pub const PADDING_Y: f32 = 2.0;
 
 #[cfg(target_os = "macos")]
@@ -15,9 +15,5 @@ pub const TRAFFIC_LIGHT_PADDING: f64 = 12.;
 pub const MULTI_CLICK_THRESHOLD: std::time::Duration =
     std::time::Duration::from_millis(300);
 
-#[cfg(all(
-    feature = "audio",
-    not(target_os = "macos"),
-    not(target_os = "windows")
-))]
+#[cfg(all(feature = "audio", not(target_os = "macos")))]
 pub const BELL_DURATION: std::time::Duration = std::time::Duration::from_millis(200);

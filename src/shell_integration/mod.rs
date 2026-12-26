@@ -15,7 +15,7 @@ pub struct SpawnIntegration {
     pub command: Option<(Option<String>, Vec<String>)>,
 }
 
-pub fn prepare(shell_program: Option<&str>, args: &[String]) -> SpawnIntegration {
+pub fn prepare(shell_program: Option<&str>, _args: &[String]) -> SpawnIntegration {
     let program = resolved_shell(shell_program);
     let shell_name = shell_display_name(&program);
     let Some(dir) = scripts::integration_dir() else {
@@ -31,24 +31,19 @@ pub fn prepare(shell_program: Option<&str>, args: &[String]) -> SpawnIntegration
         "TERMINAL_SHELL_INTEGRATION".to_string(),
         dir.to_string_lossy().to_string(),
     ));
-    let command = powershell_command(&shell_name, shell_program, &program, args);
-    SpawnIntegration { env, command }
+    SpawnIntegration { env, command: None }
 }
 
 fn resolved_shell(shell_program: Option<&str>) -> String {
     match shell_program {
         Some(program) if !program.is_empty() => program.to_string(),
-        #[cfg(not(target_os = "windows"))]
         _ => teletypewriter::default_shell_program(),
-        #[cfg(target_os = "windows")]
-        _ => String::from("powershell"),
     }
 }
 
 fn shell_display_name(program: &str) -> String {
-    let name = program.rsplit(['/', '\\']).next().unwrap_or(program);
-    let name = name.to_ascii_lowercase();
-    name.strip_suffix(".exe").unwrap_or(&name).to_string()
+    let name = program.rsplit('/').next().unwrap_or(program);
+    name.to_ascii_lowercase()
 }
 
 fn env_pairs(
@@ -92,42 +87,5 @@ fn fish_env_pairs(
     vec![
         ("TERMINAL_FISH_XDG_DATA_DIRS".to_string(), restore),
         ("XDG_DATA_DIRS".to_string(), dirs),
-    ]
-}
-
-fn powershell_command(
-    shell_name: &str,
-    configured_program: Option<&str>,
-    resolved_program: &str,
-    args: &[String],
-) -> Option<(Option<String>, Vec<String>)> {
-    if shell_name != "powershell" && shell_name != "pwsh" {
-        return None;
-    }
-    if !args.is_empty() {
-        log::info!("shell integration skipped: PowerShell spawn has configured args");
-        return None;
-    }
-    #[cfg(target_os = "windows")]
-    let program = Some(resolved_program.to_string());
-    #[cfg(not(target_os = "windows"))]
-    let program = {
-        let _ = resolved_program;
-        configured_program.map(str::to_string)
-    };
-    Some((program, powershell_args()))
-}
-
-fn powershell_args() -> Vec<String> {
-    use base64::engine::general_purpose::STANDARD as B64;
-    use base64::Engine as _;
-    let utf16le: Vec<u8> = scripts::POWERSHELL_INTEGRATION
-        .encode_utf16()
-        .flat_map(|unit| unit.to_le_bytes())
-        .collect();
-    vec![
-        "-NoExit".to_string(),
-        "-EncodedCommand".to_string(),
-        B64.encode(utf16le),
     ]
 }

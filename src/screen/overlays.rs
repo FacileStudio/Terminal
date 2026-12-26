@@ -15,7 +15,8 @@ impl Screen<'_> {
         match self.renderer.command_palette.hit_test(mx, my, win_w, scale) {
             Ok(Some(index)) => {
                 self.renderer.command_palette.selected_index = index;
-                if let Some(action) = self.renderer.command_palette.get_selected_action() {
+                if let Some(action) = self.renderer.command_palette.get_selected_action()
+                {
                     self.renderer.command_palette.set_enabled(false);
                     self.execute_palette_action(action, clipboard);
                 }
@@ -47,7 +48,9 @@ impl Screen<'_> {
                         self.advance_search_origin(self.search_state.direction);
                     }
                     SearchOverlayAction::Previous => {
-                        self.advance_search_origin(self.search_state.direction.opposite());
+                        self.advance_search_origin(
+                            self.search_state.direction.opposite(),
+                        );
                     }
                     SearchOverlayAction::Close => {
                         self.cancel_search(clipboard);
@@ -93,9 +96,7 @@ impl Screen<'_> {
         let url = "https://terminal.com/docs/config";
         #[cfg(target_os = "macos")]
         let _ = std::process::Command::new("open").arg(url).spawn();
-        #[cfg(not(any(target_os = "macos", windows)))]
+        #[cfg(not(target_os = "macos"))]
         let _ = std::process::Command::new("xdg-open").arg(url).spawn();
-        #[cfg(windows)]
-        super::hint_exec::shell_execute_open(url);
     }
 }

@@ -107,17 +107,22 @@ impl RenderableContent {
         self.blinking_cursor = terminal.blinking_cursor;
         self.cursor = terminal.cursor();
         self.is_vi_mode = terminal.mode().contains(Mode::VI);
-        self.sync_kitty_graphics(terminal);
-        self.frame_damage = PendingUpdate::merge_terminal_damages(self.frame_damage, damage);
+        super::renderable_kitty::sync_kitty_graphics(self, terminal);
+        self.frame_damage =
+            PendingUpdate::merge_terminal_damages(self.frame_damage, damage);
         true
     }
 
     fn handle_synchronized_hold(&mut self, force_full_damage: bool) {
         if force_full_damage {
-            self.pending_update.set_terminal_damage(TerminalDamage::Full);
+            self.pending_update
+                .set_terminal_damage(TerminalDamage::Full);
         }
         self.pending_update.reset();
-        if !matches!(self.frame_damage, TerminalDamage::Scroll(_) | TerminalDamage::Full) {
+        if !matches!(
+            self.frame_damage,
+            TerminalDamage::Scroll(_) | TerminalDamage::Full
+        ) {
             self.frame_damage = TerminalDamage::Noop;
         }
         self.kitty_graphics_dirty = false;
@@ -141,7 +146,9 @@ impl RenderableContent {
             }
         };
         match damage {
-            TerminalDamage::Scroll(_) if self.paints_over_rows(terminal) => TerminalDamage::Full,
+            TerminalDamage::Scroll(_) if self.paints_over_rows(terminal) => {
+                TerminalDamage::Full
+            }
             other => other,
         }
     }
@@ -170,27 +177,6 @@ impl RenderableContent {
         }
     }
 
-    fn sync_kitty_graphics<U: EventListener>(&mut self, terminal: &mut Crosswords<U>) {
-        if !terminal.graphics.kitty_graphics_dirty {
-            self.kitty_graphics_dirty = false;
-            return;
-        }
-        self.kitty_virtual_placements = terminal.graphics.kitty_virtual_placements.clone();
-        self.kitty_images = terminal.graphics.kitty_images.clone();
-        let mut placements: Vec<_> = terminal
-            .graphics
-            .kitty_placements
-            .values()
-            .filter(|p| terminal.graphics.kitty_images.contains_key(&p.image_id))
-            .cloned()
-            .collect();
-        placements.sort_by_key(|p| (p.z_index, p.image_id, p.placement_id));
-        self.kitty_placements = placements;
-        self.atlas_placements = terminal.graphics.atlas_placements.clone();
-        self.kitty_graphics_dirty = true;
-        terminal.graphics.kitty_graphics_dirty = false;
-    }
-
     fn paints_over_rows<U: EventListener>(&self, terminal: &Crosswords<U>) -> bool {
         let lines = terminal.screen_lines() as i32;
         let on_screen = |range: &SelectionRange, offset: usize| {
@@ -198,7 +184,8 @@ impl RenderableContent {
             range.start.row.0 < top + lines && range.end.row.0 >= top
         };
         self.selection_range.as_ref().is_some_and(|range| {
-            on_screen(range, self.display_offset) || on_screen(range, terminal.display_offset())
+            on_screen(range, self.display_offset)
+                || on_screen(range, terminal.display_offset())
         }) || self.hint_labels.is_some()
             || self.highlighted_hint.is_some()
             || self.hint_matches.as_ref().is_some_and(|m| !m.is_empty())

@@ -4,7 +4,6 @@ use std::sync::OnceLock;
 pub(super) const ZSH_ZSHENV: &str = include_str!("zshenv.zsh");
 pub(super) const ZSH_INTEGRATION: &str = include_str!("rio-integration.zsh");
 pub(super) const FISH_INTEGRATION: &str = include_str!("rio.fish");
-pub(super) const POWERSHELL_INTEGRATION: &str = include_str!("rio.ps1");
 
 pub(super) fn integration_dir() -> Option<&'static Path> {
     static DIR: OnceLock<Option<PathBuf>> = OnceLock::new();
@@ -30,10 +29,6 @@ pub(super) fn materialize(base: &Path) -> std::io::Result<()> {
     let fish = base.join("data").join("fish").join("vendor_conf.d");
     std::fs::create_dir_all(&fish)?;
     write_if_changed(&fish.join("rio.fish"), FISH_INTEGRATION)?;
-
-    let powershell = base.join("powershell");
-    std::fs::create_dir_all(&powershell)?;
-    write_if_changed(&powershell.join("rio.ps1"), POWERSHELL_INTEGRATION)?;
     Ok(())
 }
 

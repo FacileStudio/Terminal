@@ -18,8 +18,10 @@ impl Application<'_> {
                 event_loop,
                 self.event_proxy.clone(),
                 &self.config,
-                None,
-                self.app_id.as_deref(),
+                crate::router::WindowCreateOptions {
+                    app_id: self.app_id.as_deref(),
+                    ..Default::default()
+                },
             ),
             RioEvent::ToggleQuake => self.toggle_quake_window(event_loop),
             RioEvent::CreateConfigEditor => self.open_config_editor(event_loop),
@@ -30,7 +32,9 @@ impl Application<'_> {
             }
             RioEvent::ToggleFullScreen => self.toggle_fullscreen(window_id),
             RioEvent::ToggleAppearanceTheme => self.toggle_appearance_theme(window_id),
-            RioEvent::Exit | RioEvent::Quit => self.handle_exit_event(event_loop, window_id),
+            RioEvent::Exit | RioEvent::Quit => {
+                self.handle_exit_event(event_loop, window_id)
+            }
             _ => return false,
         }
         true
@@ -40,8 +44,11 @@ impl Application<'_> {
         if self.config.navigation.open_config_with_split {
             self.router.open_config_split(&self.config);
         } else {
-            self.router
-                .open_config_window(event_loop, self.event_proxy.clone(), &self.config);
+            self.router.open_config_window(
+                event_loop,
+                self.event_proxy.clone(),
+                &self.config,
+            );
         }
     }
 
@@ -113,8 +120,10 @@ impl Application<'_> {
             event_loop,
             self.event_proxy.clone(),
             &config,
-            Some(&route.window.winit_window.tabbing_identifier()),
-            None,
+            crate::router::WindowCreateOptions {
+                tab_id: Some(&route.window.winit_window.tabbing_identifier()),
+                ..Default::default()
+            },
         );
     }
 

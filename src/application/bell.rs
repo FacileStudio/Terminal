@@ -44,12 +44,7 @@ impl Application<'_> {
             NSBeep();
         }
 
-        #[cfg(target_os = "windows")]
-        unsafe {
-            windows_sys::Win32::System::Diagnostics::Debug::MessageBeep(0x00000000);
-        }
-
-        #[cfg(all(not(target_os = "macos"), not(target_os = "windows")))]
+        #[cfg(not(target_os = "macos"))]
         super::audio::play_unix_bell();
     }
 

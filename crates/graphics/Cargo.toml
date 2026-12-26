@@ -5,7 +5,7 @@ authors.workspace = true
 edition.workspace = true
 license.workspace = true
 keywords.workspace = true
-repository = "https://github.com/FacileStudio/Terminal"
+repository = "https://forge.facile.studio/FacileStudio/Terminal"
 description = "Terminal graphics value types (sixel/kitty/iTerm2 image data, glyph protocol) extracted from Rio"
 
 [dependencies]

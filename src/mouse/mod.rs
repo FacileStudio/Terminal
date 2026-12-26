@@ -85,8 +85,7 @@ pub fn calculate_mouse_position(
     mouse: &Mouse,
     display_offset: usize,
     columns_rows: (usize, usize),
-    margin_x_left: f32,
-    margin_y_top: f32,
+    margin: (f32, f32),
     cell: (u32, u32),
 ) -> Pos {
     let (cell_w, cell_h) = (cell.0 as f64, cell.1 as f64);
@@ -94,8 +93,8 @@ pub fn calculate_mouse_position(
         return Pos::default();
     }
 
-    let x_in_grid = (mouse.x - margin_x_left as f64).max(0.0);
-    let y_in_grid = (mouse.y - margin_y_top as f64).max(0.0);
+    let x_in_grid = (mouse.x - margin.0 as f64).max(0.0);
+    let y_in_grid = (mouse.y - margin.1 as f64).max(0.0);
     let col_idx = (x_in_grid / cell_w) as usize;
     let row_idx = (y_in_grid / cell_h) as usize;
 
@@ -108,7 +107,12 @@ pub fn calculate_mouse_position(
 
 /// Determine which side of a cell the mouse x-position falls on using a 60% threshold.
 #[inline]
-pub fn calculate_side_by_pos(x: f64, margin_x: f32, cell_width: u32, grid_width: f32) -> Side {
+pub fn calculate_side_by_pos(
+    x: f64,
+    margin_x: f32,
+    cell_width: u32,
+    grid_width: f32,
+) -> Side {
     let cell_w = cell_width as f64;
     let margin = margin_x as f64;
     let grid_w = grid_width as f64;

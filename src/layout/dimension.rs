@@ -26,7 +26,10 @@ pub(super) fn compute(
         return (MIN_COLS, MIN_LINES);
     }
 
-    let visible_columns = std::cmp::max((available_width / cell.cell_width as f32) as usize, MIN_COLS);
+    let visible_columns = std::cmp::max(
+        (available_width / cell.cell_width as f32) as usize,
+        MIN_COLS,
+    );
     let visible_lines = std::cmp::max(
         (available_height / cell.cell_height as f32).floor() as usize,
         MIN_LINES,
@@ -68,6 +71,31 @@ impl Default for ContextDimension {
 }
 
 impl ContextDimension {
+    pub fn build(
+        size: (f32, f32),
+        metrics: (TextDimensions, CellMetrics),
+        line_height: f32,
+        font_size: f32,
+        margin: Margin,
+    ) -> Self {
+        let (width, height) = size;
+        let (dimension, cell) = metrics;
+        let (columns, lines) = compute(width, height, cell, margin, dimension.scale);
+        Self {
+            width,
+            height,
+            columns,
+            lines,
+            dimension,
+            margin,
+            line_height,
+            font_size,
+            original_font_size: font_size,
+            scaled_font_size: font_size * dimension.scale,
+            cell,
+        }
+    }
+
     #[inline]
     pub fn update_width(&mut self, width: f32) {
         self.width = width;
@@ -96,8 +124,13 @@ impl ContextDimension {
 
     #[inline]
     fn update(&mut self) {
-        let (columns, lines) =
-            compute(self.width, self.height, self.cell, self.margin, self.dimension.scale);
+        let (columns, lines) = compute(
+            self.width,
+            self.height,
+            self.cell,
+            self.margin,
+            self.dimension.scale,
+        );
         self.columns = columns;
         self.lines = lines;
     }

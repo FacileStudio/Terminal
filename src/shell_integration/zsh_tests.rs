@@ -10,8 +10,8 @@ pub(super) struct ZshFixture {
 
 impl ZshFixture {
     pub(super) fn new(tag: &str, rc: &str) -> Self {
-        let base = std::env::temp_dir()
-            .join(format!("rio-si-zsh-{tag}-{}", std::process::id()));
+        let base =
+            std::env::temp_dir().join(format!("rio-si-zsh-{tag}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         materialize(&base).unwrap();
         let user_zdotdir = base.join("user-config");
@@ -45,6 +45,12 @@ pub(super) fn run_zsh(tag: &str, rc: &str, input: &[u8]) -> Option<(String, Stri
     let fixture = ZshFixture::new(tag, rc);
     let mut child = match std::process::Command::new("zsh")
         .args(ZSH_ARGS)
+        .args(["-o", "NO_ZLE"])
+        .env_remove("PROMPT")
+        .env_remove("PS1")
+        .env_remove("PS2")
+        .env_remove("RPS1")
+        .env_remove("RPROMPT")
         .envs(fixture.env())
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -96,7 +102,11 @@ fn zsh_integration_marks_prompts_and_commands() {
         ],
         "stdout: {stdout:?}, stderr: {stderr:?}"
     );
-    assert_eq!(stderr.matches("\x1b]133;A\x07").count(), 4, "stderr: {stderr:?}");
+    assert_eq!(
+        stderr.matches("\x1b]133;A\x07").count(),
+        4,
+        "stderr: {stderr:?}"
+    );
     assert_eq!(stderr.matches("\x1b]133;B\x07").count(), 4);
 }
 

@@ -23,10 +23,6 @@ log = { workspace = true, features = ["std"] }
 terminal-backend = { workspace = true }
 terminal-grid = { workspace = true }
 
-[dev-dependencies]
-pretty_assertions = "1.4.1"
-criterion = { workspace = true }
-
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 bitflags = { workspace = true }
 corcovado = { workspace = true }
@@ -87,7 +83,19 @@ assets = [
 extended-description = "GPU-accelerated terminal emulator for Flux and macOS."
 
 [workspace]
-members = ["crates/*"]
+members = [
+    "crates/backend",
+    "crates/corcovado",
+    "crates/fonts",
+    "crates/grapheme-width",
+    "crates/graphics",
+    "crates/grid",
+    "crates/pty",
+    "crates/sugarloaf",
+    "crates/unicode",
+    "crates/vt",
+    "crates/window",
+]
 resolver = "2"
 
 [workspace.package]
@@ -96,10 +104,10 @@ authors = ["saravenpi"]
 edition = "2021"
 license = "MIT"
 keywords = ["graphics", "terminal", "application"]
-rust-version = "1.100.0"
-repository = "https://github.com/FacileStudio/Terminal"
+rust-version = "1.100.1"
+repository = "https://forge.facile.studio/FacileStudio/Terminal"
 homepage = "https://facile.studio"
-documentation = "https://github.com/FacileStudio/Terminal#readme"
+documentation = "https://forge.facile.studio/FacileStudio/Terminal#readme"
 readme = "README.md"
 
 [workspace.dependencies]

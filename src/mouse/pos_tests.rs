@@ -19,7 +19,8 @@ fn pos_calc_basic_no_margin() {
         (18.0, Column(2)),
     ];
     for (x, expected) in cases {
-        let pos = calculate_mouse_position(&mk_mouse(x, 0.0), 0, (10, 5), 0.0, 0.0, cell);
+        let pos =
+            calculate_mouse_position(&mk_mouse(x, 0.0), 0, (10, 5), (0.0, 0.0), cell);
         assert_eq!(pos.col, expected);
     }
 }
@@ -35,7 +36,13 @@ fn pos_calc_with_prescaled_margin() {
         (19.0, Column(1)),
     ];
     for (x, expected) in cases {
-        let pos = calculate_mouse_position(&mk_mouse(x, 0.0), 0, (10, 5), margin_x, 0.0, cell);
+        let pos = calculate_mouse_position(
+            &mk_mouse(x, 0.0),
+            0,
+            (10, 5),
+            (margin_x, 0.0),
+            cell,
+        );
         assert_eq!(pos.col, expected);
     }
 }
@@ -43,30 +50,56 @@ fn pos_calc_with_prescaled_margin() {
 #[test]
 fn pos_calc_no_drift_at_high_column_index() {
     let cell = (16u32, 33u32);
-    let pos = calculate_mouse_position(&mk_mouse(1608.0, 100.0), 0, (200, 50), 0.0, 0.0, cell);
+    let pos = calculate_mouse_position(
+        &mk_mouse(1608.0, 100.0),
+        0,
+        (200, 50),
+        (0.0, 0.0),
+        cell,
+    );
     assert_eq!(pos.col, Column(100));
 
-    let pos = calculate_mouse_position(&mk_mouse(2400.0, 100.0), 0, (200, 50), 0.0, 0.0, cell);
+    let pos = calculate_mouse_position(
+        &mk_mouse(2400.0, 100.0),
+        0,
+        (200, 50),
+        (0.0, 0.0),
+        cell,
+    );
     assert_eq!(pos.col, Column(150));
 }
 
 #[test]
 fn pos_calc_subpixel_precision_preserved() {
     let cell = (16u32, 33u32);
-    let pos = calculate_mouse_position(&mk_mouse(1599.9, 100.0), 0, (200, 50), 0.0, 0.0, cell);
+    let pos = calculate_mouse_position(
+        &mk_mouse(1599.9, 100.0),
+        0,
+        (200, 50),
+        (0.0, 0.0),
+        cell,
+    );
     assert_eq!(pos.col, Column(99));
 
-    let pos = calculate_mouse_position(&mk_mouse(1600.1, 100.0), 0, (200, 50), 0.0, 0.0, cell);
+    let pos = calculate_mouse_position(
+        &mk_mouse(1600.1, 100.0),
+        0,
+        (200, 50),
+        (0.0, 0.0),
+        cell,
+    );
     assert_eq!(pos.col, Column(100));
 }
 
 #[test]
 fn pos_calc_row_with_prescaled_margin() {
     let cell = (16u32, 33u32);
-    let pos = calculate_mouse_position(&mk_mouse(100.0, 280.0), 0, (96, 27), 0.0, 72.0, cell);
+    let pos =
+        calculate_mouse_position(&mk_mouse(100.0, 280.0), 0, (96, 27), (0.0, 72.0), cell);
     assert_eq!(pos.row, Line(6));
 
-    let pos = calculate_mouse_position(&mk_mouse(100.0, 820.0), 0, (96, 27), 0.0, 72.0, cell);
+    let pos =
+        calculate_mouse_position(&mk_mouse(100.0, 820.0), 0, (96, 27), (0.0, 72.0), cell);
     assert_eq!(pos.row, Line(22));
 }
 
@@ -74,6 +107,7 @@ fn pos_calc_row_with_prescaled_margin() {
 fn pos_calc_display_offset_shifts_row() {
     let cell = (16u32, 33u32);
     let y = 5.0 * 33.0 + 1.0;
-    let pos = calculate_mouse_position(&mk_mouse(100.0, y), 10, (96, 27), 0.0, 0.0, cell);
+    let pos =
+        calculate_mouse_position(&mk_mouse(100.0, y), 10, (96, 27), (0.0, 0.0), cell);
     assert_eq!(pos.row, Line(-5));
 }

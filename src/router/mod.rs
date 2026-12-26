@@ -21,6 +21,13 @@ use terminal_window::event_loop::ActiveEventLoop;
 
 const TERMINAL_TITLE: &str = "Terminal";
 
+#[derive(Default)]
+pub struct WindowCreateOptions<'a> {
+    pub open_url: Option<String>,
+    pub app_id: Option<&'a str>,
+    pub tab_id: Option<&'a str>,
+}
+
 pub struct Router<'a> {
     pub routes: FxHashMap<WindowId, Route<'a>>,
     propagated_report: Option<RioError>,
@@ -83,10 +90,9 @@ impl Router<'_> {
         event_loop: &'a ActiveEventLoop,
         event_proxy: EventProxy,
         config: &'a terminal_backend::config::Config,
-        open_url: Option<String>,
-        app_id: Option<&str>,
+        options: WindowCreateOptions<'_>,
     ) {
-        let tab_id = config.navigation.is_native().then(|| {
+        let generated_tab_id = config.navigation.is_native().then(|| {
             let id = self.current_tab_id;
             self.current_tab_id = self.current_tab_id.wrapping_add(1);
             id.to_string()
@@ -98,9 +104,9 @@ impl Router<'_> {
             config,
             font_library: &self.font_library,
             window_name: TERMINAL_TITLE,
-            tab_id: tab_id.as_deref(),
-            open_url,
-            app_id,
+            tab_id: options.tab_id.or(generated_tab_id.as_deref()),
+            open_url: options.open_url,
+            app_id: options.app_id,
             quake: false,
         });
         let id: WindowId = window.winit_window.id().into();
@@ -143,8 +149,7 @@ impl Router<'_> {
         event_loop: &'a ActiveEventLoop,
         event_proxy: EventProxy,
         config: &'a terminal_backend::config::Config,
-        tab_id: Option<&str>,
-        open_url: Option<String>,
+        options: WindowCreateOptions<'_>,
     ) {
         let window = RouteWindow::from_target(TargetWindowSpec {
             event_loop,
@@ -152,9 +157,9 @@ impl Router<'_> {
             config,
             font_library: &self.font_library,
             window_name: TERMINAL_TITLE,
-            tab_id,
-            open_url,
-            app_id: None,
+            tab_id: options.tab_id,
+            open_url: options.open_url,
+            app_id: options.app_id,
             quake: false,
         });
         let id: WindowId = window.winit_window.id().into();

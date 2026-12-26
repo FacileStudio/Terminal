@@ -2,6 +2,7 @@ use crate::context::renderable::{BackgroundState, WindowUpdate};
 use crate::ime::{Preedit, PreeditCursor};
 use crate::renderer::utils::update_colors_based_on_theme;
 use crate::router::{routes::RoutePath, Route};
+use terminal_backend::event::WindowId;
 use terminal_window::event::{ElementState, Ime, WindowEvent};
 use terminal_window::event_loop::{ActiveEventLoop, ControlFlow};
 #[cfg(target_os = "macos")]
@@ -37,17 +38,11 @@ fn apply_window_update(
         BackgroundState::Reset => config.colors.background.1,
     };
     #[cfg(target_os = "macos")]
-    route.window.winit_window.set_background_color(
-        bg_color.r, bg_color.g, bg_color.b, bg_color.a,
-    );
-    #[cfg(target_os = "windows")]
-    {
-        use terminal_window::platform::windows::WindowExtWindows;
-        route.window.winit_window.set_title_bar_background_color(
-            bg_color.r, bg_color.g, bg_color.b, bg_color.a,
-        );
-    }
-    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    route
+        .window
+        .winit_window
+        .set_background_color(bg_color.r, bg_color.g, bg_color.b, bg_color.a);
+    #[cfg(not(target_os = "macos"))]
     let _ = route;
 }
 
@@ -104,40 +99,36 @@ impl Application<'_> {
         }
     }
 
-    fn handle_window_geometry_or_theme(
-        &mut self,
-        window_id: terminal_backend::event::WindowId,
-        event: WindowEvent,
-    ) {
+    fn handle_window_geometry_or_theme(&mut self, window_id: WindowId, ev: WindowEvent) {
         let Some(route) = self.router.routes.get_mut(&window_id) else {
             return;
         };
-        match event {
-            WindowEvent::ThemeChanged(new_theme) if self.config.force_theme.is_none() => {
-                update_colors_based_on_theme(&mut self.config, Some(new_theme));
-                route.window.screen.update_config(&self.config, &self.router.font_library, false);
-                route.window.configure_window(&self.config);
-                route.request_redraw();
+        let cfg = &mut self.config;
+        let screen = &mut route.window.screen;
+        match ev {
+            WindowEvent::ThemeChanged(theme) if cfg.force_theme.is_none() => {
+                update_colors_based_on_theme(cfg, Some(theme));
+                screen.update_config(cfg, &self.router.font_library, false);
+                route.window.configure_window(cfg);
             }
-            WindowEvent::DroppedFile(path) if !route.window.screen.renderer.assistant.is_active() => {
-                let escaped = crate::platform::shell_escape(&path.to_string_lossy());
-                route.window.screen.paste(escaped + " ", true);
+            WindowEvent::DroppedFile(p) if !screen.renderer.assistant.is_active() => {
+                let escaped = crate::platform::shell_escape(&p.to_string_lossy());
+                return screen.paste(escaped + " ", true);
             }
             WindowEvent::Resized(size) if size.width > 0 && size.height > 0 => {
-                route.window.screen.resize(size);
+                screen.resize(size);
                 if self.title_tracks_size {
-                    route.window.screen.refresh_titles();
+                    screen.refresh_titles();
                 }
-                route.request_redraw();
             }
             WindowEvent::ScaleFactorChanged { scale_factor, .. } => {
                 let size = route.window.winit_window.inner_size();
-                route.window.screen.set_scale(scale_factor as f32, size);
+                screen.set_scale(scale_factor as f32, size);
                 route.window.update_vblank_interval();
-                route.request_redraw();
             }
-            _ => {}
+            _ => return,
         }
+        route.request_redraw();
     }
 
     fn handle_focused(
@@ -160,7 +151,12 @@ impl Application<'_> {
             route.window.screen.mouse.hint_click_latched = None;
             route.window.winit_window.set_cursor(CursorIcon::Default);
         }
-        if focused && route.window.screen.reconcile_scale(&route.window.winit_window) {
+        if focused
+            && route
+                .window
+                .screen
+                .reconcile_scale(&route.window.winit_window)
+        {
             route.window.update_vblank_interval();
             route.request_redraw();
         } else if focus_changed {
@@ -181,19 +177,19 @@ impl Application<'_> {
         route.window.is_occluded = occluded;
         if was_occluded && !occluded {
             route.window.needs_render_after_occlusion = true;
-            if route.window.screen.reconcile_scale(&route.window.winit_window) {
+            if route
+                .window
+                .screen
+                .reconcile_scale(&route.window.winit_window)
+            {
                 route.window.update_vblank_interval();
             }
             route.request_redraw();
         }
     }
 
-    pub(super) fn handle_redraw_requested(
-        &mut self,
-        event_loop: &ActiveEventLoop,
-        window_id: terminal_backend::event::WindowId,
-    ) {
-        let Some(route) = self.router.routes.get_mut(&window_id) else {
+    pub(super) fn handle_redraw_requested(&mut self, el: &ActiveEventLoop, id: WindowId) {
+        let Some(route) = self.router.routes.get_mut(&id) else {
             return;
         };
         route.begin_render();
@@ -203,23 +199,23 @@ impl Application<'_> {
                 if let Some(update) = route.window.screen.render() {
                     apply_window_update(route, update, &self.config);
                 }
-                route.window.screen.update_ime_cursor_position_if_needed(&route.window.winit_window);
+                let win = &route.window.winit_window;
+                route
+                    .window
+                    .screen
+                    .update_ime_cursor_position_if_needed(win);
             }
         }
-        #[cfg(target_os = "windows")]
-        if !route.window.initial_frame_rendered {
-            use terminal_window::platform::windows::WindowExtWindows;
-            route.window.winit_window.set_cloaked(false);
-            route.window.initial_frame_rendered = true;
-        }
-        if self.config.renderer.strategy.is_game() {
+        let is_game = self.config.renderer.strategy.is_game();
+        let content = &route.window.screen.ctx().current().renderable_content;
+        if is_game || content.pending_update.is_dirty() {
             route.request_redraw();
-            event_loop.set_control_flow(ControlFlow::Poll);
-        } else {
-            if route.window.screen.ctx().current().renderable_content.pending_update.is_dirty() {
-                route.request_redraw();
-            }
-            event_loop.set_control_flow(ControlFlow::Wait);
         }
+        let flow = if is_game {
+            ControlFlow::Poll
+        } else {
+            ControlFlow::Wait
+        };
+        el.set_control_flow(flow);
     }
 }

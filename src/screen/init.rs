@@ -58,7 +58,8 @@ pub(super) fn init_sugarloaf<'screen>(
     config: &terminal_backend::config::Config,
     font_library: &terminal_backend::sugarloaf::font::FontLibrary,
 ) -> (Sugarloaf<'screen>, Option<SugarloafErrors>) {
-    let layout = RootStyle::new(props.scale as f32, config.fonts.size, config.line_height);
+    let layout =
+        RootStyle::new(props.scale as f32, config.fonts.size, config.line_height);
     let window = SugarloafWindow {
         handle: props.raw_window_handle,
         display: props.raw_display_handle,
@@ -102,7 +103,6 @@ pub(super) fn build_context_manager_config(
         shell,
         working_dir,
         spawn_performer: true,
-        #[cfg(not(target_os = "windows"))]
         use_fork: config.use_fork,
         shell_integration: config.shell_integration,
         is_native: config.navigation.is_native(),
@@ -148,25 +148,32 @@ fn start_initial_context_manager(
     sugarloaf_init: (&Sugarloaf<'_>, Option<SugarloafErrors>),
     cm_config: context::ContextManagerConfig,
 ) -> Result<ContextManager<EventProxy>, Box<dyn Error>> {
-    let (sugarloaf, sugarloaf_errors) = sugarloaf_init;
-    let pad_top = padding_top_from_config(
-        &config.navigation, config.margin.top, 1,
-        config.window.macos_use_unified_titlebar, config.window.decorations,
+    let (sl, sugarloaf_errors) = sugarloaf_init;
+    let (w, m, s) = (&config.window, config.margin, props.scale as f32);
+    let pad = padding_top_from_config(
+        &config.navigation,
+        m.top,
+        1,
+        w.macos_use_unified_titlebar,
+        w.decorations,
     );
-    let scale = props.scale as f32;
-    let m = config.margin;
-    let margin = Margin::new(pad_top, m.right, m.bottom, m.left);
-    let scaled_margin = Margin::new(pad_top * scale, m.right * scale, m.bottom * scale, m.left * scale);
-    let (text_dims, cell_metrics) =
-        sugarloaf.compute_cell_metrics(config.fonts.size, config.line_height, scale);
-    let dimension = ContextDimension::build(
-        props.size.width as f32, props.size.height as f32, text_dims, cell_metrics,
-        config.line_height, config.fonts.size, margin,
-    );
-    ContextManager::start(
-        event_proxy, props.window_id.into(), next_rich_text_id(),
-        cm_config, dimension, scaled_margin, sugarloaf_errors,
-    )
+    let (mr, mb, ml) = (m.right, m.bottom, m.left);
+    let margin = Margin::new(pad, mr, mb, ml);
+    let scaled_margin = Margin::new(pad * s, mr * s, mb * s, ml * s);
+    let (lh, fs) = (config.line_height, config.fonts.size);
+    let metrics = sl.compute_cell_metrics(fs, lh, s);
+    let wh = (props.size.width as f32, props.size.height as f32);
+    let size = ContextDimension::build(wh, metrics, lh, fs, margin);
+    let (window_id, rich_text_id) = (props.window_id.into(), next_rich_text_id());
+    ContextManager::start(context::ContextStartSpec {
+        event_proxy,
+        window_id,
+        rich_text_id,
+        config: cm_config,
+        size,
+        scaled_margin,
+        sugarloaf_errors,
+    })
 }
 
 pub(super) fn apply_background_and_warnings(
@@ -201,14 +208,20 @@ mod tests {
     fn working_dir_error_checks_paths() {
         let tmp = std::env::temp_dir().to_string_lossy().into_owned();
         for dir in [None, Some(tmp), Some("~".into())] {
-            let cfg = Config { working_dir: dir, ..Config::default() };
+            let cfg = Config {
+                working_dir: dir,
+                ..Config::default()
+            };
             assert!(working_dir_error(&cfg).is_none());
         }
         let missing = std::env::temp_dir()
             .join("rio-working-dir-that-does-not-exist")
             .to_string_lossy()
             .into_owned();
-        let cfg = Config { working_dir: Some(missing), ..Config::default() };
+        let cfg = Config {
+            working_dir: Some(missing),
+            ..Config::default()
+        };
         let error = working_dir_error(&cfg).expect("reported");
         assert!(matches!(
             error.report,

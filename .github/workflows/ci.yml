@@ -59,4 +59,4 @@ jobs:
         run: cargo check --workspace
 
       - name: Run tests
-        run: cargo test -p terminal-backend -p terminal-vt
+        run: cargo test -p terminal -p terminal-backend -p terminal-vt

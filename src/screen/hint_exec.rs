@@ -41,14 +41,11 @@ impl Screen<'_> {
     }
 
     pub(super) fn open_with_default_handler(&self, target: &str) {
-        #[cfg(not(any(target_os = "macos", windows)))]
+        #[cfg(not(target_os = "macos"))]
         self.exec("xdg-open", [target]);
 
         #[cfg(target_os = "macos")]
         self.exec("open", [target]);
-
-        #[cfg(windows)]
-        shell_execute_open(target);
     }
 
     pub fn exec<I, S>(&self, program: &str, args: I)
@@ -56,42 +53,13 @@ impl Screen<'_> {
         I: IntoIterator<Item = S> + Debug + Copy,
         S: AsRef<OsStr>,
     {
-        #[cfg(unix)]
-        let res = {
-            let main_fd = *self.ctx().current().main_fd;
-            let shell_pid = &self.ctx().current().shell_pid;
-            teletypewriter::spawn_daemon(program, args, main_fd, *shell_pid)
-        };
-        #[cfg(windows)]
-        let res = teletypewriter::spawn_daemon(program, args);
+        let main_fd = *self.ctx().current().main_fd;
+        let shell_pid = &self.ctx().current().shell_pid;
+        let res = teletypewriter::spawn_daemon(program, args, main_fd, *shell_pid);
 
         match res {
             Ok(_) => log::debug!("Launched {} with args {:?}", program, args),
             Err(_) => log::warn!("Unable to launch {} with args {:?}", program, args),
         }
-    }
-}
-
-#[cfg(windows)]
-pub(super) fn shell_execute_open(target: &str) {
-    use std::os::windows::ffi::OsStrExt;
-    let wide_target: Vec<u16> = OsStr::new(target)
-        .encode_wide()
-        .chain(std::iter::once(0))
-        .collect();
-    let operation: Vec<u16> = "open\0".encode_utf16().collect();
-    let result = unsafe {
-        windows_sys::Win32::UI::Shell::ShellExecuteW(
-            std::ptr::null_mut(),
-            operation.as_ptr(),
-            wide_target.as_ptr(),
-            std::ptr::null(),
-            std::ptr::null(),
-            windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL,
-        )
-    };
-    let code = result as isize;
-    if code <= 32 {
-        log::warn!("ShellExecuteW could not open {target}: code {code}");
     }
 }

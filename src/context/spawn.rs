@@ -1,9 +1,9 @@
 use super::renderable::RenderableContent;
+use super::start::create_dead_context;
 use super::title::{update_title, ContextTitle};
 use super::{
     next_route_id, Context, ContextDimension, ContextManager, ContextManagerConfig,
 };
-use crate::ansi::CursorShape;
 use crate::event::sync::TerminalLock;
 use crate::event::RioEvent;
 use crate::messenger::Messenger;
@@ -15,72 +15,17 @@ use terminal_backend::crosswords::{Crosswords, MIN_COLUMNS, MIN_LINES};
 use terminal_backend::error::{RioError, RioErrorLevel, RioErrorType};
 use terminal_backend::event::{EventListener, WindowId};
 
-#[cfg(target_os = "windows")]
-use teletypewriter::create_pty;
-#[cfg(not(target_os = "windows"))]
 use teletypewriter::{create_pty_with_fork, create_pty_with_spawn};
 
 fn spawned_program_name(config: &ContextManagerConfig) -> String {
     let program = match config.shell.program.as_deref() {
         Some(program) if !program.is_empty() => program.to_string(),
-        _ => {
-            #[cfg(unix)]
-            {
-                teletypewriter::default_shell_program()
-            }
-            #[cfg(not(unix))]
-            {
-                String::from("powershell")
-            }
-        }
+        _ => teletypewriter::default_shell_program(),
     };
     std::path::Path::new(&program)
         .file_name()
         .map(|name| name.to_string_lossy().to_string())
         .unwrap_or(program)
-}
-
-pub fn create_dead_context<T: EventListener>(
-    event_proxy: T,
-    window_id: WindowId,
-    route_id: usize,
-    rich_text_id: usize,
-    dimension: ContextDimension,
-) -> Context<T> {
-    let terminal = Crosswords::new(dimension, CursorShape::Block, event_proxy, window_id, route_id, 0);
-    let terminal = Arc::new(TerminalLock::new(terminal));
-    let (sender, _receiver) = corcovado::channel::channel();
-
-    Context {
-        route_id,
-        #[cfg(not(target_os = "windows"))]
-        main_fd: Arc::new(-1),
-        #[cfg(not(target_os = "windows"))]
-        shell_pid: 1,
-        #[cfg(not(target_os = "windows"))]
-        child_terminator: teletypewriter::ChildTerminator::retired(),
-        messenger: Messenger::new(sender),
-        renderable_content: RenderableContent::new(CursorState::default()),
-        terminal,
-        rich_text_id,
-        dimension,
-        title: ContextTitle::default(),
-        title_dirty: false,
-        spawned_program: String::new(),
-        exited: false,
-        _io_thread: None,
-    }
-}
-
-#[cfg(test)]
-pub fn create_mock_context<T: EventListener + Clone + Send + 'static>(
-    event_proxy: T,
-    window_id: WindowId,
-    rich_text_id: usize,
-    dimension: ContextDimension,
-) -> Context<T> {
-    let config = ContextManagerConfig { dead_pty: true, ..ContextManagerConfig::default() };
-    ContextManager::create_context(event_proxy, window_id, rich_text_id, dimension, &config).unwrap()
 }
 
 fn build_terminal<T: EventListener>(
@@ -115,28 +60,30 @@ fn create_platform_pty(
 ) -> std::io::Result<teletypewriter::Pty> {
     let cols: u16 = dimension.columns.try_into().unwrap_or(MIN_COLUMNS as u16);
     let rows: u16 = dimension.lines.try_into().unwrap_or(MIN_LINES as u16);
-    #[cfg(not(target_os = "windows"))]
     let winsize = crate::renderer::utils::terminal_dimensions(dimension);
-    #[cfg(not(target_os = "windows"))]
     if config.use_fork {
         log::info!("rio -> teletypewriter: create_pty_with_fork");
         return create_pty_with_fork(
-            shell_program, shell_args, &config.working_dir, env, cols, rows, winsize.width,
+            shell_program,
+            shell_args,
+            &config.working_dir,
+            env,
+            cols,
+            rows,
+            winsize.width,
             winsize.height,
         );
     }
-    #[cfg(not(target_os = "windows"))]
-    {
-        log::info!("rio -> teletypewriter: create_pty_with_spawn");
-        create_pty_with_spawn(
-            shell_program, shell_args.to_vec(), &config.working_dir,
-            (!env.is_empty()).then(|| env.to_vec()), cols, rows, winsize.width, winsize.height,
-        )
-    }
-    #[cfg(target_os = "windows")]
-    create_pty(
-        shell_program, shell_args.to_vec(), &config.working_dir,
-        (!env.is_empty()).then(|| env.to_vec()), cols, rows,
+    log::info!("rio -> teletypewriter: create_pty_with_spawn");
+    create_pty_with_spawn(
+        shell_program,
+        shell_args.to_vec(),
+        &config.working_dir,
+        (!env.is_empty()).then(|| env.to_vec()),
+        cols,
+        rows,
+        winsize.width,
+        winsize.height,
     )
 }
 
@@ -145,20 +92,31 @@ fn spawn_pty(
     config: &ContextManagerConfig,
 ) -> Result<teletypewriter::Pty, Box<dyn Error>> {
     let integration = if config.shell_integration {
-        crate::shell_integration::prepare(config.shell.program.as_deref(), &config.shell.args)
+        crate::shell_integration::prepare(
+            config.shell.program.as_deref(),
+            &config.shell.args,
+        )
     } else {
         crate::shell_integration::SpawnIntegration::default()
     };
     let (shell_program, shell_args) = match &integration.command {
         Some((program, args)) => (program.as_deref(), args.as_slice()),
-        None => (config.shell.program.as_deref(), config.shell.args.as_slice()),
+        None => (
+            config.shell.program.as_deref(),
+            config.shell.args.as_slice(),
+        ),
     };
-    create_platform_pty(shell_program, shell_args, &integration.env, dimension, config).map_err(
-        |err| {
-            log::error!("{err:?}");
-            Box::new(err) as Box<dyn Error>
-        },
+    create_platform_pty(
+        shell_program,
+        shell_args,
+        &integration.env,
+        dimension,
+        config,
     )
+    .map_err(|err| {
+        log::error!("{err:?}");
+        Box::new(err) as Box<dyn Error>
+    })
 }
 
 impl<T: EventListener + Clone + Send + 'static> ContextManager<T> {
@@ -169,20 +127,61 @@ impl<T: EventListener + Clone + Send + 'static> ContextManager<T> {
         size: ContextDimension,
         ctx_config: &ContextManagerConfig,
     ) -> Context<T> {
-        Self::create_context(event_proxy.clone(), window_id, rich_text_id, size, ctx_config)
-            .unwrap_or_else(|err| {
-                log::error!("{err:?}");
-                event_proxy.send_event(
-                    RioEvent::ReportToAssistant(RioError {
-                        report: RioErrorType::InitializationError(err.to_string()),
-                        level: RioErrorLevel::Error,
-                    }),
-                    window_id,
-                );
-                create_dead_context(
-                    event_proxy.clone(), window_id, next_route_id(), 0, ContextDimension::default(),
-                )
-            })
+        Self::create_context(
+            event_proxy.clone(),
+            window_id,
+            rich_text_id,
+            size,
+            ctx_config,
+        )
+        .unwrap_or_else(|err| {
+            log::error!("{err:?}");
+            event_proxy.send_event(
+                RioEvent::ReportToAssistant(RioError {
+                    report: RioErrorType::InitializationError(err.to_string()),
+                    level: RioErrorLevel::Error,
+                }),
+                window_id,
+            );
+            create_dead_context(
+                event_proxy.clone(),
+                window_id,
+                next_route_id(),
+                0,
+                ContextDimension::default(),
+            )
+        })
+    }
+
+    fn assemble_context(
+        meta: (usize, usize, ContextDimension),
+        config: &ContextManagerConfig,
+        terminal: Arc<TerminalLock<Crosswords<T>>>,
+        pty_info: (Arc<i32>, u32, teletypewriter::ChildTerminator),
+        machine: Machine<teletypewriter::Pty, T>,
+    ) -> Context<T> {
+        let mut context = Context {
+            route_id: meta.0,
+            main_fd: pty_info.0,
+            shell_pid: pty_info.1,
+            child_terminator: pty_info.2,
+            messenger: Messenger::new(machine.channel()),
+            terminal,
+            rich_text_id: meta.1,
+            dimension: meta.2,
+            renderable_content: RenderableContent::new(CursorState::new(
+                config.cursor_shape.into(),
+            )),
+            title: ContextTitle::default(),
+            title_dirty: false,
+            spawned_program: spawned_program_name(config),
+            exited: false,
+            _io_thread: config.spawn_performer.then(|| machine.spawn()),
+        };
+        context.title = ContextTitle {
+            content: update_title(&config.title.content, &context, None),
+        };
+        context
     }
 
     #[inline]
@@ -193,35 +192,23 @@ impl<T: EventListener + Clone + Send + 'static> ContextManager<T> {
         dimension: ContextDimension,
         config: &ContextManagerConfig,
     ) -> Result<Context<T>, Box<dyn Error>> {
-        let route_id = next_route_id();
+        let (route, ev, win, dim) = (next_route_id(), event_proxy, window_id, dimension);
         #[cfg(test)]
         if config.dead_pty {
-            let ctx = create_dead_context(event_proxy, window_id, route_id, rich_text_id, dimension);
-            ctx.terminal.lock().set_default_cursor_style(config.cursor_shape, config.cursor_blinking);
+            let ctx = create_dead_context(ev, win, route, rich_text_id, dim);
+            let (sh, bl) = (config.cursor_shape, config.cursor_blinking);
+            ctx.terminal.lock().set_default_cursor_style(sh, bl);
             return Ok(ctx);
         }
-        let terminal = build_terminal(dimension, event_proxy.clone(), window_id, route_id, config);
-        let pty = spawn_pty(&dimension, config)?;
-        #[cfg(not(target_os = "windows"))]
-        let (main_fd, shell_pid, child_terminator) =
-            (pty.child.id.clone(), *pty.child.pid.clone() as u32, pty.child.terminator());
-        let machine = Machine::new(Arc::clone(&terminal), pty, event_proxy, window_id, route_id)?;
-        let messenger = Messenger::new(machine.channel());
-        let _io_thread = config.spawn_performer.then(|| machine.spawn());
-        let mut context = Context {
-            route_id,
-            #[cfg(not(target_os = "windows"))]
-            main_fd,
-            #[cfg(not(target_os = "windows"))]
-            shell_pid,
-            #[cfg(not(target_os = "windows"))]
-            child_terminator,
-            messenger, terminal, rich_text_id, dimension,
-            renderable_content: RenderableContent::new(CursorState::new(config.cursor_shape.into())),
-            title: ContextTitle::default(), title_dirty: false,
-            spawned_program: spawned_program_name(config), exited: false, _io_thread,
-        };
-        context.title = ContextTitle { content: update_title(&config.title.content, &context, None) };
-        Ok(context)
+        let term = build_terminal(dim, ev.clone(), win, route, config);
+        let pty = spawn_pty(&dim, config)?;
+        let pty_info = (
+            pty.child.id.clone(),
+            *pty.child.pid.clone() as u32,
+            pty.child.terminator(),
+        );
+        let mac = Machine::new(Arc::clone(&term), pty, ev, win, route)?;
+        let meta = (route, rich_text_id, dim);
+        Ok(Self::assemble_context(meta, config, term, pty_info, mac))
     }
 }

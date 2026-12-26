@@ -4930,8 +4930,7 @@ impl<U: EventListener> Handler for Crosswords<U> {
                 .update_template_style(|s| s.flags.insert(StyleFlags::STRIKEOUT)),
             Attr::CancelStrike => self
                 .grid
-                .update_template_style(|s| s.flags.remove(StyleFlags::STRIKEOUT)), // _ => {
-                                                                                   // warn!("Term got unhandled attr: {:?}", attr);
+                .update_template_style(|s| s.flags.remove(StyleFlags::STRIKEOUT)),
         }
     }
 

@@ -1,9 +1,6 @@
 {
   "version": 1,
   "counts": {
-    "gen.comment.inline": {
-      "crates/vt/src/crosswords/mod.rs": 1
-    },
     "gen.file.funcs": {
       "crates/corcovado/src/channel.rs": 1,
       "crates/corcovado/src/event_imp.rs": 1,
@@ -161,9 +158,7 @@
       "crates/window/src/platform_impl/macos/view.rs": 1,
       "crates/window/src/platform_impl/macos/window.rs": 1,
       "crates/window/src/platform_impl/macos/window_delegate.rs": 1,
-      "crates/window/src/window.rs": 1,
-      "src/context/renderable.rs": 1,
-      "src/layout/mod.rs": 1
+      "crates/window/src/window.rs": 1
     },
     "gen.file.long": {
       "crates/corcovado/src/channel.rs": 1,
@@ -564,9 +559,7 @@
       "crates/window/src/platform_impl/macos/monitor.rs": 1,
       "crates/window/src/platform_impl/macos/view.rs": 4,
       "crates/window/src/platform_impl/macos/window.rs": 1,
-      "crates/window/src/platform_impl/macos/window_delegate.rs": 7,
-      "src/main.rs": 1,
-      "src/platform/mod.rs": 1
+      "crates/window/src/platform_impl/macos/window_delegate.rs": 7
     },
     "ts.func.params": {
       "crates/graphics/src/glyph/glyph_registry.rs": 2,
@@ -621,11 +614,7 @@
       "crates/window/src/platform_impl/linux/x11/util/cursor.rs": 1,
       "crates/window/src/platform_impl/linux/x11/util/window_property.rs": 1,
       "crates/window/src/platform_impl/linux/x11/window.rs": 1,
-      "crates/window/src/platform_impl/macos/display_link.rs": 1,
-      "src/context/mod.rs": 1,
-      "src/layout/mod.rs": 1,
-      "src/mouse/mod.rs": 1,
-      "src/router/mod.rs": 2
+      "crates/window/src/platform_impl/macos/display_link.rs": 1
     },
     "ts.func.statements": {
       "crates/corcovado/src/poll.rs": 3,

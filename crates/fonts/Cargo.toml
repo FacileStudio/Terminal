@@ -5,7 +5,7 @@ authors.workspace = true
 edition.workspace = true
 license.workspace = true
 keywords.workspace = true
-repository = "https://github.com/FacileStudio/Terminal"
+repository = "https://forge.facile.studio/FacileStudio/Terminal"
 description = "Font assets and glyph placement rules shared by Rio's renderers (Nerd Font constraint table, embedded symbols fallback)"
 
 [dependencies]

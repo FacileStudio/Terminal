@@ -1,9 +1,3 @@
-// With the default subsystem, 'console', windows creates an additional console
-// window for the program.
-// This is silently ignored on non-windows systems.
-// See https://msdn.microsoft.com/en-us/library/4cc7ya5b.aspx for more details.
-#![windows_subsystem = "windows"]
-
 mod application;
 mod bindings;
 mod cli;
@@ -31,18 +25,13 @@ use clap::Parser;
 use log::LevelFilter;
 use std::path::PathBuf;
 use std::str::FromStr;
-use terminal_backend::config::config_dir_path;
+use terminal_backend::config::{config_dir_path, Config, ConfigError};
 use terminal_backend::event::EventPayload;
 use terminal_backend::{ansi, crosswords, event, performer, selection};
 
-#[cfg(windows)]
-use windows_sys::Win32::System::Console::{
-    AttachConsole, FreeConsole, ATTACH_PARENT_PROCESS,
-};
-
 const LOG_LEVEL_ENV: &str = "TERMINAL_LOG_LEVEL";
 
-pub fn setup_environment_variables(config: &terminal_backend::config::Config) {
+pub fn setup_environment_variables(config: &Config) {
     #[cfg(unix)]
     {
         let terminfo = if teletypewriter::terminfo_exists("xterm-terminal") {
@@ -55,7 +44,6 @@ pub fn setup_environment_variables(config: &terminal_backend::config::Config) {
         std::env::set_var("TERM", terminfo);
     }
 
-    // https://github.com/FacileStudio/Terminal/issues/200
     std::env::set_var("TERM_PROGRAM", "terminal");
     std::env::set_var("TERM_PROGRAM_VERSION", env!("CARGO_PKG_VERSION"));
 
@@ -65,15 +53,23 @@ pub fn setup_environment_variables(config: &terminal_backend::config::Config) {
     #[cfg(target_os = "macos")]
     {
         platform::macos::set_locale_environment();
-        std::env::set_current_dir(dirs::home_dir().unwrap()).unwrap();
+        if std::env::current_dir().is_ok_and(|dir| dir == std::path::Path::new("/")) {
+            if let Some(home) = dirs::home_dir() {
+                let _ = std::env::set_current_dir(home);
+            }
+        }
     }
 
-    // Set env vars from config.
-    for env_config in config.env_vars.iter() {
-        let env_vec: Vec<&str> = env_config.split('=').collect();
+    apply_config_env_vars(&config.env_vars);
+}
 
-        if env_vec.len() == 2 {
-            std::env::set_var(env_vec[0], env_vec[1]);
+fn apply_config_env_vars(env_vars: &[String]) {
+    for env_config in env_vars {
+        let Some((key, val)) = env_config.split_once('=') else {
+            continue;
+        };
+        if !key.is_empty() && !key.contains('\0') && !val.contains('\0') {
+            std::env::set_var(key, val);
         }
     }
 }
@@ -122,48 +118,38 @@ fn setup_logs_by_filter_level(
     Ok(())
 }
 
-fn main() -> Result<(), Box<dyn std::error::Error>> {
-    #[cfg(windows)]
-    panic::attach_handler();
-
-    // When linked with the windows subsystem windows won't automatically attach
-    // to the console of the parent process, so we do it explicitly. This fails
-    // silently if the parent has no console.
-    #[cfg(windows)]
-    unsafe {
-        AttachConsole(ATTACH_PARENT_PROCESS);
-    }
-
-    // Load command line options.
-    let args = cli::Cli::parse();
-
-    if let Some(config_path) = args.window_options.terminal_options.write_config {
-        let _ = setup_logs_by_filter_level("TRACE", false);
-        terminal_backend::config::create_config_file(config_path);
-        return Ok(());
-    }
-
-    #[cfg(unix)]
-    if args.window_options.terminal_options.quake && quake_ipc::try_toggle_existing() {
-        return Ok(());
-    }
-
-    let (mut config, config_error) = match terminal_backend::config::Config::try_load() {
+fn load_config_and_logging(log_to_file: bool) -> (Config, Option<ConfigError>) {
+    let (config, config_error) = match Config::try_load() {
         Ok(config) => (config, None),
-        Err(err) => (terminal_backend::config::Config::default(), Some(err)),
+        Err(err) => (Config::default(), Some(err)),
     };
-
-    let log_to_file = args.window_options.terminal_options.enable_log_file;
     if let Err(e) = setup_logs_by_filter_level(
         &config.developer.log_level,
         log_to_file || config.developer.enable_log_file,
     ) {
         eprintln!("unable to configure the logger: {e:?}");
     }
+    (config, config_error)
+}
 
-    let overrides = args.window_options.terminal_options.overrides();
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let args = cli::Cli::parse();
+    let term_opts = args.window_options.terminal_options;
+
+    if let Some(config_path) = term_opts.write_config {
+        let _ = setup_logs_by_filter_level("TRACE", false);
+        terminal_backend::config::create_config_file(config_path);
+        return Ok(());
+    }
+
+    #[cfg(unix)]
+    if term_opts.quake && quake_ipc::try_toggle_existing() {
+        return Ok(());
+    }
+
+    let (mut config, config_error) = load_config_and_logging(term_opts.enable_log_file);
+    let overrides = term_opts.overrides();
     overrides.apply(&mut config);
-
     setup_environment_variables(&config);
 
     let window_event_loop =
@@ -174,16 +160,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         config,
         config_error,
         &window_event_loop,
-        args.window_options.terminal_options.app_id,
+        term_opts.app_id,
         overrides,
     );
-    application.start_quake = args.window_options.terminal_options.quake;
+    application.start_quake = term_opts.quake;
     let _ = application.run(window_event_loop);
-
-    #[cfg(windows)]
-    unsafe {
-        FreeConsole();
-    }
 
     Ok(())
 }

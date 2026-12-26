@@ -14,22 +14,13 @@ pub fn platform_key_bindings(
     )
 }
 
-#[cfg(not(any(target_os = "macos", target_os = "windows", test)))]
+#[cfg(not(any(target_os = "macos", test)))]
 pub fn platform_key_bindings(
     use_navigation_key_bindings: bool,
     use_splits: bool,
     _: ConfigKeyboard,
 ) -> Vec<KeyBinding> {
     super::platform_unix::unix_key_bindings(use_navigation_key_bindings, use_splits)
-}
-
-#[cfg(all(target_os = "windows", not(test)))]
-pub fn platform_key_bindings(
-    use_navigation_key_bindings: bool,
-    use_splits: bool,
-    _: ConfigKeyboard,
-) -> Vec<KeyBinding> {
-    super::platform_windows::windows_key_bindings(use_navigation_key_bindings, use_splits)
 }
 
 #[cfg(test)]

@@ -1,17 +1,9 @@
-#[cfg(all(
-    feature = "audio",
-    not(target_os = "macos"),
-    not(target_os = "windows")
-))]
+#[cfg(all(feature = "audio", not(target_os = "macos")))]
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
-#[cfg(all(
-    feature = "audio",
-    not(target_os = "macos"),
-    not(target_os = "windows")
-))]
+#[cfg(all(feature = "audio", not(target_os = "macos")))]
 use std::error::Error;
 
-#[cfg(all(not(target_os = "macos"), not(target_os = "windows")))]
+#[cfg(not(target_os = "macos"))]
 pub(super) fn play_unix_bell() {
     #[cfg(feature = "audio")]
     std::thread::spawn(|| {
@@ -23,11 +15,7 @@ pub(super) fn play_unix_bell() {
     log::debug!("Audio bell requested but audio feature is not enabled");
 }
 
-#[cfg(all(
-    feature = "audio",
-    not(target_os = "macos"),
-    not(target_os = "windows")
-))]
+#[cfg(all(feature = "audio", not(target_os = "macos")))]
 fn play_bell_sound() -> Result<(), Box<dyn Error>> {
     let host = cpal::default_host();
     let device = host
@@ -42,11 +30,7 @@ fn play_bell_sound() -> Result<(), Box<dyn Error>> {
     }
 }
 
-#[cfg(all(
-    feature = "audio",
-    not(target_os = "macos"),
-    not(target_os = "windows")
-))]
+#[cfg(all(feature = "audio", not(target_os = "macos")))]
 fn run_bell<T>(
     device: &cpal::Device,
     config: &cpal::StreamConfig,

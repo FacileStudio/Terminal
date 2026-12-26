@@ -6,10 +6,7 @@ pub const LOGO_ICON: &[u8] = include_bytes!("../resources/images/terminal-logo.i
 pub const DEFAULT_MINIMUM_WINDOW_HEIGHT: i32 = 200;
 pub const DEFAULT_MINIMUM_WINDOW_WIDTH: i32 = 300;
 
-#[cfg(all(
-    any(feature = "wayland", feature = "x11"),
-    not(any(target_os = "macos", windows))
-))]
+#[cfg(all(any(feature = "wayland", feature = "x11"), not(target_os = "macos")))]
 pub const APPLICATION_ID: &str = "studio.facile.Terminal";
 
 pub struct WindowSpec<'a> {
@@ -99,30 +96,18 @@ fn apply_non_macos_attributes(
     mut builder: WindowAttributes,
     spec: &WindowSpec<'_>,
 ) -> WindowAttributes {
-    #[cfg(all(feature = "x11", not(windows)))]
+    #[cfg(feature = "x11")]
     {
         use terminal_window::platform::x11::WindowAttributesExtX11;
         let app_name = spec.app_id.unwrap_or(APPLICATION_ID);
         builder = builder.with_name(app_name.to_lowercase(), app_name);
     }
 
-    #[cfg(all(feature = "wayland", not(windows)))]
+    #[cfg(feature = "wayland")]
     {
         use terminal_window::platform::wayland::WindowAttributesExtWayland;
         let app_name = spec.app_id.unwrap_or(APPLICATION_ID);
         builder = builder.with_name(app_name.to_lowercase(), app_name);
-    }
-
-    #[cfg(target_os = "windows")]
-    {
-        use terminal_window::platform::windows::WindowAttributesExtWindows;
-        if let Some(shadow) = spec.config.window.windows_use_undecorated_shadow {
-            builder = builder.with_undecorated_shadow(shadow);
-        }
-        if let Some(no_redir) = spec.config.window.windows_use_no_redirection_bitmap {
-            builder = builder.with_no_redirection_bitmap(no_redir);
-        }
-        builder = builder.with_cloaked(true);
     }
 
     let _ = spec;

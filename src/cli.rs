@@ -100,9 +100,6 @@ pub struct Overrides {
 /// Canonicalizes `--working-dir`, or warns and returns None when it is
 /// not a directory.
 fn resolve_working_dir(path: &str) -> Option<String> {
-    #[cfg(target_os = "windows")]
-    let canonical = dunce::canonicalize(path);
-    #[cfg(not(target_os = "windows"))]
     let canonical = std::fs::canonicalize(path);
 
     let resolved = canonical.and_then(|path| {
@@ -164,7 +161,7 @@ mod tests {
     use terminal_backend::config::Config;
 
     fn options(args: &[&str]) -> TerminalOptions {
-        let mut argv = vec!["rio"];
+        let mut argv = vec!["terminal"];
         argv.extend_from_slice(args);
         Cli::parse_from(argv).window_options.terminal_options
     }
@@ -172,22 +169,26 @@ mod tests {
     #[test]
     fn title_overrides() {
         let mut pinned = Config::default();
-        options(&["--title=btop", "--title-placeholder=x"]).overrides().apply(&mut pinned);
+        options(&["--title=btop", "--title-placeholder=x"])
+            .overrides()
+            .apply(&mut pinned);
         assert_eq!(pinned.title.content, "btop");
         assert_eq!(pinned.title.placeholder.as_deref(), Some("btop"));
 
         let mut placeholder = Config::default();
         let content = placeholder.title.content.clone();
-        options(&["--title-placeholder=x"]).overrides().apply(&mut placeholder);
+        options(&["--title-placeholder=x"])
+            .overrides()
+            .apply(&mut placeholder);
         assert_eq!(placeholder.title.content, content);
         assert_eq!(placeholder.title.placeholder.as_deref(), Some("x"));
 
         let mut configured = Config::default();
-        configured.title.placeholder = Some(String::from("Rio"));
+        configured.title.placeholder = Some(String::from("Terminal"));
         let opts = options(&[]);
         assert!(!opts.quake);
         opts.overrides().apply(&mut configured);
-        assert_eq!(configured.title.placeholder.as_deref(), Some("Rio"));
+        assert_eq!(configured.title.placeholder.as_deref(), Some("Terminal"));
         assert!(!configured.hold);
     }
 

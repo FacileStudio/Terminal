@@ -1,9 +1,7 @@
 use std::path::Path;
 
-use super::scripts::{
-    materialize, FISH_INTEGRATION, POWERSHELL_INTEGRATION, ZSH_ZSHENV,
-};
-use super::{env_pairs, powershell_args, powershell_command, shell_display_name};
+use super::scripts::{materialize, FISH_INTEGRATION, ZSH_ZSHENV};
+use super::{env_pairs, shell_display_name};
 
 #[test]
 fn env_pairs_zsh_and_fish() {
@@ -17,7 +15,10 @@ fn env_pairs_zsh_and_fish() {
     let zsh = env_pairs("zsh", dir, Some("/home/u/.config/zsh".into()), None);
     assert_eq!(
         zsh[0],
-        ("TERMINAL_ZSH_ZDOTDIR".to_string(), "/home/u/.config/zsh".to_string())
+        (
+            "TERMINAL_ZSH_ZDOTDIR".to_string(),
+            "/home/u/.config/zsh".to_string()
+        )
     );
     assert_eq!(zsh[1], ("ZDOTDIR".to_string(), zsh_dir));
 
@@ -25,8 +26,14 @@ fn env_pairs_zsh_and_fish() {
     assert_eq!(
         fish,
         vec![
-            ("TERMINAL_FISH_XDG_DATA_DIRS".to_string(), "/usr/share".to_string()),
-            ("XDG_DATA_DIRS".to_string(), format!("{data_dir}:/usr/share")),
+            (
+                "TERMINAL_FISH_XDG_DATA_DIRS".to_string(),
+                "/usr/share".to_string()
+            ),
+            (
+                "XDG_DATA_DIRS".to_string(),
+                format!("{data_dir}:/usr/share")
+            ),
         ]
     );
 }
@@ -48,52 +55,10 @@ fn env_pairs_defaults_and_unsupported_shells() {
 }
 
 #[test]
-fn shell_names_normalize_across_platforms() {
+fn shell_names_normalize_to_lowercase_basename() {
     assert_eq!(shell_display_name("/usr/local/bin/fish"), "fish");
     assert_eq!(shell_display_name("zsh"), "zsh");
-    assert_eq!(
-        shell_display_name("C:\\Program Files\\PowerShell\\7\\pwsh.exe"),
-        "pwsh"
-    );
-    assert_eq!(
-        shell_display_name(
-            "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
-        ),
-        "powershell"
-    );
-    assert_eq!(shell_display_name("PWSH.EXE"), "pwsh");
-}
-
-#[test]
-fn powershell_invocation_carries_the_script_inline() {
-    use base64::engine::general_purpose::STANDARD as B64;
-    use base64::Engine as _;
-
-    let args = powershell_args();
-    assert_eq!(args[0], "-NoExit");
-    assert_eq!(args[1], "-EncodedCommand");
-
-    let bytes = B64.decode(&args[2]).unwrap();
-    let units: Vec<u16> = bytes
-        .as_chunks::<2>()
-        .0
-        .iter()
-        .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
-        .collect();
-    assert_eq!(String::from_utf16(&units).unwrap(), POWERSHELL_INTEGRATION);
-}
-
-#[test]
-fn powershell_command_scope() {
-    assert!(
-        powershell_command("pwsh", Some("pwsh"), "pwsh", &["-NoLogo".into()]).is_none()
-    );
-    assert!(powershell_command("zsh", Some("zsh"), "zsh", &[]).is_none());
-
-    let (program, args) =
-        powershell_command("pwsh", Some("pwsh"), "pwsh", &[]).unwrap();
-    assert_eq!(program.as_deref(), Some("pwsh"));
-    assert_eq!(args[1], "-EncodedCommand");
+    assert_eq!(shell_display_name("/opt/homebrew/bin/ZSH"), "zsh");
 }
 
 #[cfg(unix)]
@@ -144,7 +109,6 @@ fn materialize_writes_scripts_idempotently() {
     assert_eq!(std::fs::read_to_string(&zshenv).unwrap(), ZSH_ZSHENV);
     assert!(base.join("zsh").join("rio-integration.zsh").exists());
     assert_eq!(std::fs::read_to_string(&fish).unwrap(), FISH_INTEGRATION);
-    assert!(base.join("powershell").join("rio.ps1").exists());
 
     materialize(&base).unwrap();
     assert_eq!(std::fs::read_to_string(&zshenv).unwrap(), ZSH_ZSHENV);

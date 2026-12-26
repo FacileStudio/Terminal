@@ -56,7 +56,7 @@
         src = ./.;
         cargoLock.lockFile = ./Cargo.lock;
         cargoBuildFlags = ["-p" "terminal"];
-        cargoTestFlags = ["-p" "terminal-backend"];
+        cargoTestFlags = ["-p" "terminal" "-p" "terminal-backend" "-p" "terminal-vt"];
         inherit nativeBuildInputs buildInputs;
 
         postInstall = lib.optionalString pkgs.stdenv.isLinux ''
@@ -66,7 +66,7 @@
 
         meta = with lib; {
           description = "GPU-accelerated terminal emulator for Flux and macOS";
-          homepage = "https://github.com/FacileStudio/Terminal";
+          homepage = "https://forge.facile.studio/FacileStudio/Terminal";
           license = licenses.mit;
           mainProgram = "terminal";
           platforms = platforms.unix;

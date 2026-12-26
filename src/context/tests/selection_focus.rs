@@ -14,7 +14,10 @@ impl EventListener for FocusRecorder {
         match event {
             RioEvent::PtyWrite(route, text) => self.0.lock().unwrap().push((route, text)),
             RioEvent::FocusReport(route, focused) => {
-                self.0.lock().unwrap().push((route, format!("reply:{focused}")));
+                self.0
+                    .lock()
+                    .unwrap()
+                    .push((route, format!("reply:{focused}")));
             }
             _ => {}
         }
@@ -22,7 +25,11 @@ impl EventListener for FocusRecorder {
 }
 
 fn mock_selection_ctx() -> Context<VoidListener> {
-    let text = TextDimensions { scale: 1.0, width: 18., height: 9. };
+    let text = TextDimensions {
+        scale: 1.0,
+        width: 18.,
+        height: 9.,
+    };
     let cell = CellMetrics {
         cell_width: 18,
         cell_height: 9,
@@ -31,7 +38,13 @@ fn mock_selection_ctx() -> Context<VoidListener> {
         face_height: 9.0,
         face_y: 0.0,
     };
-    let dimension = ContextDimension::build(1200.0, 800.0, text, cell, 1.0, 14.0, Margin::default());
+    let dimension = ContextDimension::build(
+        (1200.0, 800.0),
+        (text, cell),
+        1.0,
+        14.0,
+        Margin::default(),
+    );
     create_mock_context(VoidListener {}, WindowId::from(0), 0, dimension)
 }
 
@@ -61,28 +74,31 @@ fn drain_inputs(rx: &corcovado::channel::Receiver<Msg>) -> Vec<Vec<u8>> {
 #[test]
 fn a_selection_change_marks_its_rows_and_is_partial() {
     let mut ctx = mock_selection_ctx();
-    clear_rows(&mut ctx);
-    let _ = ctx.renderable_content.pending_update.take_terminal_damage();
-
-    let first = SelectionRange::new(Pos::new(Line(1), Column(0)), Pos::new(Line(2), Column(3)), false);
-    ctx.set_selection(Some(first));
-    assert_eq!(ctx.renderable_content.pending_update.take_terminal_damage(), Some(TerminalDamage::Partial));
-    assert_eq!(dirty_rows(&ctx), vec![1, 2]);
-
-    clear_rows(&mut ctx);
-    ctx.set_selection(Some(first));
-    assert_eq!(ctx.renderable_content.pending_update.take_terminal_damage(), None);
-    assert!(dirty_rows(&ctx).is_empty());
-
-    let second = SelectionRange::new(Pos::new(Line(3), Column(0)), Pos::new(Line(3), Column(1)), false);
-    ctx.set_selection(Some(second));
-    assert_eq!(dirty_rows(&ctx), vec![1, 2, 3]);
-
-    clear_rows(&mut ctx);
-    let _ = ctx.renderable_content.pending_update.take_terminal_damage();
-    ctx.set_selection(None);
-    assert_eq!(ctx.renderable_content.pending_update.take_terminal_damage(), Some(TerminalDamage::Partial));
-    assert_eq!(dirty_rows(&ctx), vec![3]);
+    let range = |a, b, c, d| {
+        SelectionRange::new(
+            Pos::new(Line(a), Column(b)),
+            Pos::new(Line(c), Column(d)),
+            false,
+        )
+    };
+    let (first, second) = (range(1, 0, 2, 3), range(3, 0, 3, 1));
+    let step = |c: &mut Context<VoidListener>, sel, reset| {
+        if reset {
+            clear_rows(c);
+            let _ = c.renderable_content.pending_update.take_terminal_damage();
+        }
+        c.set_selection(sel);
+        let dmg = c.renderable_content.pending_update.take_terminal_damage();
+        (dmg, dirty_rows(c))
+    };
+    let partial = Some(TerminalDamage::Partial);
+    assert_eq!(step(&mut ctx, Some(first), true), (partial, vec![1, 2]));
+    assert_eq!(step(&mut ctx, Some(first), true), (None, vec![]));
+    assert_eq!(
+        step(&mut ctx, Some(second), false),
+        (partial, vec![1, 2, 3])
+    );
+    assert_eq!(step(&mut ctx, None, true), (partial, vec![3]));
 }
 
 fn setup_focus_tabs(
@@ -103,30 +119,29 @@ fn setup_focus_tabs(
 
 #[test]
 fn focus_reports_follow_tab_switches() {
-    let recorder = FocusRecorder::default();
-    let mut cm = ContextManager::start_with_capacity(5, recorder.clone(), WindowId::from(0)).unwrap();
+    let rec = FocusRecorder::default();
+    let win = WindowId::from(0);
+    let mut cm = ContextManager::start_with_capacity(5, rec.clone(), win).unwrap();
     cm.add_context(true, 0);
     let (routes, inputs) = setup_focus_tabs(&mut cm);
-    let (gained, lost, none) = (vec![b"\x1b[I".to_vec()], vec![b"\x1b[O".to_vec()], Vec::<Vec<u8>>::new());
-
-    assert_eq!(
-        *recorder.0.lock().unwrap(),
-        vec![(routes[0], "reply:false".to_string()), (routes[1], "reply:false".to_string())]
-    );
-    assert_eq!((drain_inputs(&inputs[0]), drain_inputs(&inputs[1])), (none.clone(), none.clone()));
-
+    let (gained, lost, none) =
+        (vec![b"\x1b[I".to_vec()], vec![b"\x1b[O".to_vec()], vec![]);
+    let pair = || (drain_inputs(&inputs[0]), drain_inputs(&inputs[1]));
+    let expected = vec![
+        (routes[0], "reply:false".to_string()),
+        (routes[1], "reply:false".to_string()),
+    ];
+    assert_eq!(*rec.0.lock().unwrap(), expected);
+    assert_eq!(pair(), (none.clone(), none.clone()));
     cm.set_window_focus(true);
-    assert_eq!((drain_inputs(&inputs[0]), drain_inputs(&inputs[1])), (none.clone(), gained.clone()));
-
+    assert_eq!(pair(), (none.clone(), gained.clone()));
     cm.switch_to_prev();
-    assert_eq!((drain_inputs(&inputs[0]), drain_inputs(&inputs[1])), (gained.clone(), lost.clone()));
-
+    assert_eq!(pair(), (gained.clone(), lost.clone()));
     cm.set_window_focus(false);
     cm.set_window_focus(false);
     cm.switch_to_next();
-    assert_eq!((drain_inputs(&inputs[0]), drain_inputs(&inputs[1])), (lost, none.clone()));
-
+    assert_eq!(pair(), (lost, none.clone()));
     cm.set_window_focus(true);
-    assert_eq!((drain_inputs(&inputs[0]), drain_inputs(&inputs[1])), (none, gained));
-    assert_eq!(recorder.0.lock().unwrap().len(), 2);
+    assert_eq!(pair(), (none, gained));
+    assert_eq!(rec.0.lock().unwrap().len(), 2);
 }

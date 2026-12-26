@@ -41,7 +41,9 @@ impl<T: EventListener> ContextGrid<T> {
         &mut self
             .inner
             .get_mut(&current_key)
-            .expect("Grid is in an invalid state - current key not found after fix attempt")
+            .expect(
+                "Grid is in an invalid state - current key not found after fix attempt",
+            )
             .val
     }
 
@@ -81,10 +83,8 @@ impl<T: EventListener> ContextGrid<T> {
             self.scaled_margin
         };
         ContextDimension::build(
-            self.width,
-            self.height,
-            dim.dimension,
-            dim.cell,
+            (self.width, self.height),
+            (dim.dimension, dim.cell),
             dim.line_height,
             dim.font_size,
             unscaled_margin,

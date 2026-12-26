@@ -10,7 +10,7 @@ grid's widths and the renderer's segmentation can never disagree on
 what Unicode says.
 """
 license = "MIT OR Apache-2.0"
-repository = "https://github.com/FacileStudio/Terminal"
+repository = "https://forge.facile.studio/FacileStudio/Terminal"
 
 
 [dev-dependencies]

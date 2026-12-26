@@ -21,7 +21,9 @@ fn configure_macos_ime_and_alt(winit_window: &Window, config: &Config) {
             "alt" | "option" => mask |= ModifiersState::ALT,
             "super" | "cmd" | "command" => mask |= ModifiersState::SUPER,
             other => {
-                log::warn!("ignoring unknown forward-to-ime-modifier-mask value: {other:?}")
+                log::warn!(
+                    "ignoring unknown forward-to-ime-modifier-mask value: {other:?}"
+                )
             }
         }
     }
@@ -45,22 +47,6 @@ fn configure_macos_appearance(winit_window: &Window, config: &Config) {
     }
 }
 
-#[cfg(target_os = "windows")]
-fn configure_windows_corners(winit_window: &Window, config: &Config) {
-    use terminal_backend::config::window::WindowsCornerPreference;
-    use terminal_window::platform::windows::{CornerPreference, WindowExtWindows};
-
-    if let Some(pref) = &config.window.windows_corner_preference {
-        let preference = match pref {
-            WindowsCornerPreference::Default => CornerPreference::Default,
-            WindowsCornerPreference::DoNotRound => CornerPreference::DoNotRound,
-            WindowsCornerPreference::Round => CornerPreference::Round,
-            WindowsCornerPreference::RoundSmall => CornerPreference::RoundSmall,
-        };
-        winit_window.set_corner_preference(preference);
-    }
-}
-
 pub fn configure_window(winit_window: &Window, config: &Config) {
     if config.effects.custom_mouse_cursor {
         winit_window.set_cursor_visible(false);
@@ -79,9 +65,6 @@ pub fn configure_window(winit_window: &Window, config: &Config) {
 
     #[cfg(target_os = "macos")]
     configure_macos_appearance(winit_window, config);
-
-    #[cfg(target_os = "windows")]
-    configure_windows_corners(winit_window, config);
 
     if let Some(title) = &config.title.placeholder {
         winit_window.set_title(title);
