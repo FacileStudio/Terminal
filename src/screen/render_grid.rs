@@ -84,6 +84,21 @@ fn update_grid_cursor(
     render_style
 }
 
+fn cursor_cell_width(p: &PanelFrame) -> u32 {
+    let row = p.cursor.row as usize;
+    let col = p.cursor.col as usize;
+    let is_wide = p
+        .visible_rows
+        .get(row)
+        .and_then(|r| r.as_ref().cells().get(col))
+        .is_some_and(|sq| sq.wide() == terminal_backend::crosswords::square::Wide::Wide);
+    if is_wide {
+        2
+    } else {
+        1
+    }
+}
+
 fn build_grid_uniforms(
     p: &PanelFrame,
     ctx: &GridEmitContext<'_>,
@@ -93,28 +108,20 @@ fn build_grid_uniforms(
     let panel_left = (ctx.scaled_margin.left + p.layout_rect[0]).round();
     let panel_top = (ctx.scaled_margin.top + p.layout_rect[1]).round();
     let c = p.cursor.color;
-    let (cursor_pos, cursor_color, cursor_bg_color) =
-        if matches!(render_style, Some(terminal_grid::CursorRenderStyle::Block)) {
-            ([p.cursor.col as u32, p.cursor.row as u32], bg_col, [c[0], c[1], c[2], 1.0])
-        } else {
-            ([u32::MAX; 2], [0.0; 4], [0.0; 4])
-        };
+    let is_block = matches!(render_style, Some(terminal_grid::CursorRenderStyle::Block));
+    let (cursor_pos, cursor_width, cursor_color, cursor_bg_color) = if is_block {
+        ([p.cursor.col as u32, p.cursor.row as u32], cursor_cell_width(p), bg_col, [c[0], c[1], c[2], 1.0])
+    } else {
+        ([u32::MAX; 2], 0, [0.0; 4], [0.0; 4])
+    };
     GridUniforms {
         projection: terminal_backend::sugarloaf::components::core::orthographic_projection(
-            ctx.window_size.width,
-            ctx.window_size.height,
+            ctx.window_size.width, ctx.window_size.height,
         ),
         grid_padding: [panel_top, 0.0, 0.0, panel_left],
-        cursor_color,
-        cursor_bg_color,
-        cell_size: [p.cell_w, p.cell_h],
-        grid_size: [p.cols, p.rows],
-        cursor_pos,
-        _pad_cursor: [0; 2],
-        min_contrast: 0.0,
-        flags: 0,
-        padding_extend: 0,
-        input_colorspace: ctx.input_colorspace,
+        cursor_color, cursor_bg_color, cell_size: [p.cell_w, p.cell_h],
+        grid_size: [p.cols, p.rows], cursor_pos, cursor_width, _pad_cursor: 0,
+        min_contrast: 0.0, flags: 0, padding_extend: 0, input_colorspace: ctx.input_colorspace,
     }
 }
 

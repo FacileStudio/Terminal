@@ -41,10 +41,13 @@ fn reply_grapheme_query(route: &mut Route, route_id: usize, cps: &[char], one_ce
 
 impl Application<'_> {
     pub(super) fn handle_update_config(&mut self, event_loop: &ActiveEventLoop) {
-        let (mut config, config_error) = match terminal_backend::config::Config::try_load()
-        {
-            Ok(config) => (config, None),
-            Err(error) => (terminal_backend::config::Config::default(), Some(error)),
+        let mut config = match terminal_backend::config::Config::try_load() {
+            Ok(config) => config,
+            Err(error) => {
+                log::warn!("failed to reload config, keeping active config: {error:?}");
+                self.report_config_error(&error);
+                return;
+            }
         };
         self.overrides.apply(&mut config);
         let has_font_updates = self.config.fonts != config.fonts;
@@ -60,21 +63,25 @@ impl Application<'_> {
         if has_binding_updates {
             self.setup_quake_hotkey();
         }
-        let theme = self
-            .config
-            .force_theme
-            .map(|t| t.to_window_theme())
+        let theme = self.config.force_theme.map(|t| t.to_window_theme())
             .or_else(|| event_loop.system_theme());
         update_colors_based_on_theme(&mut self.config, theme);
-        self.apply_config_to_routes(has_font_updates, font_errors.as_ref(), config_error.as_ref());
+        self.apply_config_to_routes(has_font_updates, font_errors.as_ref());
         self.router.update_titles();
+    }
+
+    fn report_config_error(&mut self, error: &terminal_backend::config::ConfigError) {
+        let err = error.to_owned().into();
+        for route in self.router.routes.values_mut() {
+            route.report_error(&err);
+            route.request_redraw();
+        }
     }
 
     fn apply_config_to_routes(
         &mut self,
         has_font_updates: bool,
         font_errors: Option<&terminal_backend::sugarloaf::SugarloafErrors>,
-        config_error: Option<&terminal_backend::config::ConfigError>,
     ) {
         for route in self.router.routes.values_mut() {
             if let Some(err) = font_errors {
@@ -89,10 +96,7 @@ impl Application<'_> {
                 route.window.screen.context_manager.clear_all_bells();
             }
             route.window.configure_window(&self.config);
-            match config_error {
-                Some(error) => route.report_error(&error.to_owned().into()),
-                None => route.clear_errors(),
-            }
+            route.clear_errors();
             route.request_redraw();
         }
     }

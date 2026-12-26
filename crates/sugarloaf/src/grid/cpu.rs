@@ -400,8 +400,6 @@ impl CpuGridRenderer {
 
         let buf_w_i = buf_w as i32;
         let buf_h_i = buf_h as i32;
-        let cursor_x = uniforms.cursor_pos[0];
-        let cursor_y = uniforms.cursor_pos[1];
         let cursor_bg_active = uniforms.cursor_bg_color[3] > 0.0;
         let cursor_bg = normalize_color(uniforms.cursor_bg_color);
 
@@ -412,7 +410,7 @@ impl CpuGridRenderer {
             let row_off = row * buf_cols;
             for col in 0..col_count {
                 let mut rgba = self.bg_cells[row_off + col].rgba;
-                if cursor_bg_active && cursor_x == col as u32 && cursor_y == row as u32 {
+                if cursor_bg_active && is_cursor_cell(uniforms, col as u32, row as u32) {
                     rgba = cursor_bg;
                 }
                 if rgba[3] == 0 {
@@ -453,8 +451,6 @@ impl CpuGridRenderer {
 
         let buf_w_i = buf_w as i32;
         let buf_h_i = buf_h as i32;
-        let cursor_x = uniforms.cursor_pos[0];
-        let cursor_y = uniforms.cursor_pos[1];
         let cursor_fg_active = uniforms.cursor_color[3] > 0.0;
         let cursor_fg = normalize_color(uniforms.cursor_color);
 
@@ -479,8 +475,7 @@ impl CpuGridRenderer {
                 let mut color = glyph.color;
                 if cursor_fg_active
                     && (glyph.bools & CellText::BOOL_IS_CURSOR_GLYPH) == 0
-                    && cursor_x == glyph.grid_pos[0] as u32
-                    && cursor_y == glyph.grid_pos[1] as u32
+                    && is_cursor_cell(uniforms, glyph.grid_pos[0] as u32, glyph.grid_pos[1] as u32)
                 {
                     color = cursor_fg;
                 }
@@ -511,6 +506,13 @@ impl CpuGridRenderer {
             }
         }
     }
+}
+
+#[inline]
+fn is_cursor_cell(uniforms: &GridUniforms, col: u32, row: u32) -> bool {
+    let cx = uniforms.cursor_pos[0];
+    let cy = uniforms.cursor_pos[1];
+    row == cy && col >= cx && col - cx < uniforms.cursor_width
 }
 
 #[inline]
@@ -703,5 +705,57 @@ fn blit_color(
             let idx = buf_row + (dst_x as usize);
             buf[idx] = blend_over(src, buf[idx]);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{is_cursor_cell, CpuGridRenderer};
+    use crate::grid::cell::GridUniforms;
+    use bytemuck::Zeroable;
+
+    fn test_uniforms(cursor_pos: [u32; 2], cursor_width: u32) -> GridUniforms {
+        GridUniforms {
+            cell_size: [10.0, 20.0],
+            grid_size: [4, 2],
+            cursor_pos,
+            cursor_width,
+            cursor_bg_color: [1.0, 0.0, 0.0, 1.0],
+            ..GridUniforms::zeroed()
+        }
+    }
+
+    #[test]
+    fn cursor_cell_matches_narrow_and_wide() {
+        let narrow = test_uniforms([1, 0], 1);
+        assert!(is_cursor_cell(&narrow, 1, 0));
+        assert!(!is_cursor_cell(&narrow, 2, 0));
+        assert!(!is_cursor_cell(&narrow, 1, 1));
+
+        let wide = test_uniforms([1, 0], 2);
+        assert!(!is_cursor_cell(&wide, 0, 0));
+        assert!(is_cursor_cell(&wide, 1, 0));
+        assert!(is_cursor_cell(&wide, 2, 0));
+        assert!(!is_cursor_cell(&wide, 3, 0));
+        assert!(!is_cursor_cell(&wide, 1, 1));
+
+        let disabled = test_uniforms([u32::MAX, u32::MAX], 1);
+        assert!(!is_cursor_cell(&disabled, 0, 0));
+        assert!(!is_cursor_cell(&disabled, u32::MAX, u32::MAX - 1));
+    }
+
+    #[test]
+    fn render_bg_paints_both_cells_for_wide_cursor() {
+        let renderer = CpuGridRenderer::new(4, 2);
+        let uniforms = test_uniforms([1, 0], 2);
+        let mut buf = vec![0u32; 40 * 40];
+        renderer.render_bg(&mut buf, 40, 40, &uniforms);
+
+        let expected = 0x00FF_0000;
+        assert_eq!(buf[10 * 40 + 5], 0);
+        assert_eq!(buf[10 * 40 + 15], expected);
+        assert_eq!(buf[10 * 40 + 25], expected);
+        assert_eq!(buf[10 * 40 + 35], 0);
+        assert_eq!(buf[30 * 40 + 15], 0);
     }
 }

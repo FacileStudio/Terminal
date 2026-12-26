@@ -99,3 +99,17 @@ fn test_change_colors() {
         assert_eq!(actual, hex_to_color_arr(hex));
     }
 }
+
+#[test]
+fn test_invalid_adaptive_theme_preserves_config() {
+    let result = create_temporary_config(
+        "invalid-adaptive-theme",
+        "[renderer]\nbackend = \"Vulkan\"\n\n[adaptive-theme]\nlight = \"does-not-exist-light\"\ndark = \"does-not-exist-dark\"\n",
+    );
+    assert_eq!(
+        result.renderer.backend,
+        crate::config::renderer::Backend::Vulkan
+    );
+    assert!(result.adaptive_colors.is_none());
+    assert_default_colors(&result);
+}

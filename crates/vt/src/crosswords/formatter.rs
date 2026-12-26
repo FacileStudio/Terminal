@@ -986,12 +986,18 @@ impl<U: EventListener> Crosswords<U> {
         for (_, intro) in line_drawing(&primary.cursor.charsets) {
             let _ = write!(out.s, "\x1b{intro}0");
         }
+        if let Some((shape, blinking, is_default)) = self.saved_alt_cursor_style {
+            self.write_cursor_style(out, shape, blinking, is_default);
+        }
         out.s.push_str("\x1b[?1049h");
         if primary.saved_origin {
             out.s.push_str("\x1b[?6l");
         }
         for (_, intro) in line_drawing(&primary.cursor.charsets) {
             let _ = write!(out.s, "\x1b{intro}B");
+        }
+        if self.saved_alt_cursor_style.is_some() {
+            out.s.push_str("\x1b[0 q");
         }
         out.plain();
         out.content = SemanticContent::Output;
@@ -1252,6 +1258,32 @@ impl<U: EventListener> Crosswords<U> {
         }
     }
 
+    fn write_cursor_style(
+        &self,
+        out: &mut Out,
+        shape: CursorShape,
+        blinking: bool,
+        is_default: bool,
+    ) {
+        if !is_default {
+            let n = match shape {
+                CursorShape::Block => Some(2),
+                CursorShape::Underline => Some(4),
+                CursorShape::Beam => Some(6),
+                CursorShape::Hidden => None,
+            };
+            if let Some(n) = n {
+                let _ = write!(out.s, "\x1b[{} q", n - blinking as u8);
+            }
+        } else if blinking != self.default_blinking_cursor {
+            out.s.push_str(if blinking {
+                "\x1b[?12h"
+            } else {
+                "\x1b[?12l"
+            });
+        }
+    }
+
     /// The colors programs set: OSC 4 for palette entries, OSC 10/11/12
     /// for the foreground, background and cursor colors.
     fn write_palette(&self, out: &mut Out) {
@@ -1474,25 +1506,12 @@ impl<U: EventListener> Crosswords<U> {
         out.link(cell_link(grid, template));
         out.protect(template.is_protected());
 
-        // The cursor's style, if a program chose one, and its visibility.
-        if !self.cursor_is_default {
-            let n = match self.cursor_shape {
-                CursorShape::Block => Some(2),
-                CursorShape::Underline => Some(4),
-                CursorShape::Beam => Some(6),
-                CursorShape::Hidden => None,
-            };
-            if let Some(n) = n {
-                let _ = write!(out.s, "\x1b[{} q", n - self.blinking_cursor as u8);
-            }
-        } else if self.blinking_cursor != self.default_blinking_cursor {
-            // The default shape, made to blink (or not) by mode 12.
-            out.s.push_str(if self.blinking_cursor {
-                "\x1b[?12h"
-            } else {
-                "\x1b[?12l"
-            });
-        }
+        self.write_cursor_style(
+            out,
+            self.cursor_shape,
+            self.blinking_cursor,
+            self.cursor_is_default,
+        );
         out.s.push_str(if self.mode.contains(Mode::SHOW_CURSOR) {
             "\x1b[?25h"
         } else {

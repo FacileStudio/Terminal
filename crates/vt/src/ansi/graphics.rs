@@ -933,15 +933,20 @@ impl Graphics {
 
     /// Clear all kitty graphics state on both screens. Used by full reset.
     pub fn clear_all_kitty_state(&mut self) {
-        // Subtract bytes from the inactive screen before dropping it,
-        // since total_bytes is the *global* counter.
         let inactive_bytes: usize = self
             .kitty_inactive_screen
             .kitty_images
             .values()
             .map(|s| s.data.pixels.len())
             .sum();
-        self.total_bytes = self.total_bytes.saturating_sub(inactive_bytes);
+        let active_bytes: usize = self
+            .kitty_images
+            .values()
+            .map(|s| s.data.pixels.len())
+            .sum();
+        self.total_bytes = self
+            .total_bytes
+            .saturating_sub(inactive_bytes.saturating_add(active_bytes));
 
         self.kitty_images.clear();
         self.kitty_image_numbers.clear();
@@ -1081,14 +1086,17 @@ impl Graphics {
         predicate: impl Fn(&u32, &StoredImage) -> bool,
     ) {
         let mut released = Vec::new();
+        let mut freed_bytes = 0usize;
         self.kitty_images.retain(|id, img| {
             let delete = predicate(id, img);
             if delete {
+                freed_bytes = freed_bytes.saturating_add(img.data.pixels.len());
                 released.push((*id, img.transmission_time));
             }
             !delete
         });
         if !released.is_empty() {
+            self.total_bytes = self.total_bytes.saturating_sub(freed_bytes);
             self.kitty_graphics_dirty = true;
         }
         for (id, transmission_time) in released {
@@ -2007,4 +2015,61 @@ fn test_kitty_delete_frees_texture_only_when_it_holds_the_pixels() {
         .contains(&terminal_graphics::kitty_image_key(3)));
     assert!(graphics.pending_images.is_empty());
     assert!(graphics.kitty_texture_contents.is_empty());
+}
+
+#[test]
+fn test_kitty_delete_releases_total_bytes_and_protects_probe() {
+    use terminal_graphics::ColorType;
+    let mut graphics = Graphics {
+        total_limit: 10_000,
+        ..Graphics::default()
+    };
+    let make_image = |id: u32, bytes: usize| GraphicData {
+        id: GraphicId::new(id as u64),
+        width: 1,
+        height: 1,
+        color_type: ColorType::Rgba,
+        pixels: vec![0u8; bytes],
+        is_opaque: true,
+        resize: None,
+        display_width: None,
+        display_height: None,
+        transmit_time: crate::time::Instant::now(),
+    };
+
+    graphics.store_kitty_image(1, None, make_image(1, 2_000));
+    assert_eq!(graphics.total_bytes, 2_000);
+
+    for id in 2..=6 {
+        graphics.store_kitty_image(id, None, make_image(id, 4_000));
+        graphics.delete_kitty_images(|img_id, _| *img_id == id);
+        assert_eq!(graphics.total_bytes, 2_000);
+        assert!(graphics.get_kitty_image(1).is_some());
+    }
+}
+
+#[test]
+fn test_clear_all_kitty_state_releases_active_and_inactive_bytes() {
+    use terminal_graphics::ColorType;
+    let mut graphics = Graphics::default();
+    let make_image = |id: u32, bytes: usize| GraphicData {
+        id: GraphicId::new(id as u64),
+        width: 1,
+        height: 1,
+        color_type: ColorType::Rgba,
+        pixels: vec![0u8; bytes],
+        is_opaque: true,
+        resize: None,
+        display_width: None,
+        display_height: None,
+        transmit_time: crate::time::Instant::now(),
+    };
+
+    graphics.store_kitty_image(1, None, make_image(1, 3_000));
+    assert!(!graphics.swap_kitty_screen_state());
+    graphics.store_kitty_image(2, None, make_image(2, 4_000));
+    assert_eq!(graphics.total_bytes, 7_000);
+
+    graphics.clear_all_kitty_state();
+    assert_eq!(graphics.total_bytes, 0);
 }

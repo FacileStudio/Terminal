@@ -149,13 +149,18 @@ fn parse_rgb_color(color: &[u8]) -> Option<ColorRgb> {
 
 /// Parse colors in `#r(rrr)g(ggg)b(bbb)` format.
 fn parse_legacy_color(color: &[u8]) -> Option<ColorRgb> {
+    if !color.len().is_multiple_of(3) {
+        return None;
+    }
     let item_len = color.len() / 3;
+    if !(1..=4).contains(&item_len) {
+        return None;
+    }
 
-    // Truncate/Fill to two byte precision.
     let color_from_slice = |slice: &[u8]| {
         let col =
             usize::from_str_radix(simd_utf8::from_utf8_fast(slice).ok()?, 16).ok()? << 4;
-        Some((col >> (4 * slice.len().saturating_sub(1))) as u8)
+        Some((col >> (4 * (slice.len() - 1))) as u8)
     };
 
     Some(ColorRgb {
@@ -1465,5 +1470,29 @@ mod tests {
         assert_eq!(parse_title(&[b"0", wide.as_bytes()]), Some(wide));
         let wide_over = "é".repeat(MAX_TITLE_BYTES / 2 + 1);
         assert_eq!(parse_title(&[b"0", wide_over.as_bytes()]), None);
+    }
+
+    #[test]
+    fn legacy_color_accepts_one_to_four_hex_digits_per_component() {
+        let rgb = |r, g, b| Some(ColorRgb { r, g, b });
+        assert_eq!(xparse_color(b"#f08"), rgb(0xf0, 0x00, 0x80));
+        assert_eq!(xparse_color(b"#ab12cd"), rgb(0xab, 0x12, 0xcd));
+        assert_eq!(xparse_color(b"#abc123def"), rgb(0xab, 0x12, 0xde));
+        assert_eq!(xparse_color(b"#abcd1234ef01"), rgb(0xab, 0x12, 0xef));
+    }
+
+    #[test]
+    fn legacy_color_rejects_invalid_component_lengths() {
+        assert_eq!(xparse_color(b"#"), None);
+        assert_eq!(xparse_color(b"#a"), None);
+        assert_eq!(xparse_color(b"#ab"), None);
+        assert_eq!(xparse_color(b"#abcd"), None);
+        assert_eq!(xparse_color(b"#12345"), None);
+
+        for len in [5, 16, 17] {
+            let component = "a".repeat(len);
+            let value = format!("#{component}{component}{component}");
+            assert_eq!(xparse_color(value.as_bytes()), None);
+        }
     }
 }

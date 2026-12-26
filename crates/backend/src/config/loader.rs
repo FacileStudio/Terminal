@@ -10,7 +10,8 @@ fn load_theme(path: &Path) -> Result<Theme, String> {
     if !path.exists() {
         return Err(String::from("filepath does not exist"));
     }
-    let content = std::fs::read_to_string(path).unwrap();
+    let content = std::fs::read_to_string(path)
+        .map_err(|err| format!("error reading: {err}"))?;
     toml::from_str::<Theme>(&content).map_err(|err| format!("error parsing: {err:?}"))
 }
 
@@ -54,6 +55,27 @@ fn load_adaptive_colors(
     })
 }
 
+fn apply_themes(decoded: &mut Config, theme_dir: &Path, use_system_lookup: bool) {
+    if !decoded.theme.is_empty() {
+        let res = if use_system_lookup {
+            load_theme_by_name(theme_dir, &decoded.theme)
+        } else {
+            load_theme(&theme_dir.join(&decoded.theme).with_extension("toml"))
+        };
+        match res {
+            Ok(loaded) => decoded.colors = loaded.colors,
+            Err(err) => warn!("failed to load theme {}: {err}", decoded.theme),
+        }
+    }
+
+    if let Some(adaptive) = &decoded.adaptive_theme {
+        match load_adaptive_colors(adaptive, theme_dir, use_system_lookup) {
+            Ok(colors) => decoded.adaptive_colors = Some(colors),
+            Err(err) => warn!("failed to load adaptive theme: {err}"),
+        }
+    }
+}
+
 impl Config {
     #[cfg(test)]
     pub(crate) fn load_from_path(path: &PathBuf) -> Self {
@@ -74,24 +96,7 @@ impl Config {
         let content = std::fs::read_to_string(path).unwrap();
         let mut decoded = toml::from_str::<Config>(&content)
             .map_err(|err| format!("error parsing: {err:?}"))?;
-
-        if decoded.theme.is_empty() {
-            return Ok(decoded);
-        }
-
-        let tmp = std::env::temp_dir();
-        let theme_path = tmp.join(&decoded.theme).with_extension("toml");
-        match load_theme(&theme_path) {
-            Ok(loaded_theme) => decoded.colors = loaded_theme.colors,
-            Err(_) => warn!("failed to load theme: {}", decoded.theme),
-        }
-
-        if let Some(adaptive) = &decoded.adaptive_theme {
-            if let Ok(colors) = load_adaptive_colors(adaptive, &tmp, false) {
-                decoded.adaptive_colors = Some(colors);
-            }
-        }
-
+        apply_themes(&mut decoded, &std::env::temp_dir(), false);
         Ok(decoded)
     }
 
@@ -108,14 +113,7 @@ impl Config {
                 return Config::default();
             }
         };
-
-        if !decoded.theme.is_empty() {
-            let theme_dir = config_dir_path().join("themes");
-            match load_theme_by_name(&theme_dir, &decoded.theme) {
-                Ok(loaded_theme) => decoded.colors = loaded_theme.colors,
-                Err(_) => warn!("failed to load theme: {}", decoded.theme),
-            }
-        }
+        apply_themes(&mut decoded, &config_dir_path().join("themes"), true);
         decoded
     }
 
@@ -128,20 +126,7 @@ impl Config {
             .map_err(|err| ConfigError::ErrLoadingConfig(err.to_string()))?;
         let mut decoded = toml::from_str::<Config>(&content)
             .map_err(|err| ConfigError::ErrLoadingConfig(err.to_string()))?;
-
-        let theme_dir = config_dir_path().join("themes");
-        if !decoded.theme.is_empty() {
-            let loaded = load_theme_by_name(&theme_dir, &decoded.theme)
-                .map_err(ConfigError::ErrLoadingTheme)?;
-            decoded.colors = loaded.colors;
-        }
-
-        if let Some(adaptive) = &decoded.adaptive_theme {
-            let colors = load_adaptive_colors(adaptive, &theme_dir, true)
-                .map_err(ConfigError::ErrLoadingTheme)?;
-            decoded.adaptive_colors = Some(colors);
-        }
-
+        apply_themes(&mut decoded, &config_dir_path().join("themes"), true);
         Ok(decoded)
     }
 }

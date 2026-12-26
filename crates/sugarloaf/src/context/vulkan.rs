@@ -99,6 +99,8 @@ impl std::ops::Deref for VkShared {
 /// swapchain image's worth of memory.
 pub const FRAMES_IN_FLIGHT: usize = 3;
 
+const ACQUIRE_TIMEOUT_NS: u64 = 16_000_000;
+
 /// One set of synchronisation objects + a command pool & pre-allocated
 /// primary buffer, reused each time the same slot comes around. The
 /// `in_flight` fence is signalled by the submit that uses this slot so
@@ -390,11 +392,12 @@ impl VulkanContext {
         let (image_index, suboptimal) = unsafe {
             match self.swapchain_loader.acquire_next_image(
                 self.swapchain,
-                u64::MAX,
+                ACQUIRE_TIMEOUT_NS,
                 sync.image_available,
                 vk::Fence::null(),
             ) {
                 Ok(pair) => pair,
+                Err(vk::Result::TIMEOUT | vk::Result::NOT_READY) => return None,
                 Err(vk::Result::ERROR_OUT_OF_DATE_KHR) => {
                     self.recreate_swapchain(
                         self.size.width as u32,

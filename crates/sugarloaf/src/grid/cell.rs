@@ -106,7 +106,7 @@ const _: () = {
 /// - Group scalars into 16-byte blocks or add explicit `_pad` fields.
 /// - Struct size must be a multiple of 16 bytes.
 ///
-/// Current layout: 144 bytes, 16-byte aligned.
+/// Current layout: 160 bytes, 16-byte aligned.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Pod, Zeroable)]
 pub struct GridUniforms {
@@ -139,8 +139,10 @@ pub struct GridUniforms {
     /// cell-text fragment shader. When no cursor is active, set to
     /// `[u32::MAX, u32::MAX]`.
     pub cursor_pos: [u32; 2],
-    /// Keep the cursor_pos pair 16-aligned with the scalar block below.
-    pub _pad_cursor: [u32; 2],
+    /// Width of the cursor in grid cells (1 for narrow, 2 for wide chars).
+    pub cursor_width: u32,
+    /// Keep the cursor block 16-aligned with the scalar block below.
+    pub _pad_cursor: u32,
     // --- 16-byte block of scalars at offset 144 ---
     /// Minimum WCAG contrast ratio to enforce against bg. `0.0` disables.
     pub min_contrast: f32,
@@ -176,5 +178,22 @@ impl GridUniforms {
 
 const _: () = {
     // Keep the uniform block a multiple of 16 bytes (WGSL / std140).
+    assert!(std::mem::size_of::<GridUniforms>() == 160);
     assert!(std::mem::size_of::<GridUniforms>().is_multiple_of(16));
 };
+
+#[cfg(test)]
+mod tests {
+    use super::GridUniforms;
+    use std::mem::{offset_of, size_of};
+
+    #[test]
+    fn grid_uniforms_layout_matches_shaders() {
+        assert_eq!(size_of::<GridUniforms>(), 160);
+        assert_eq!(offset_of!(GridUniforms, cursor_pos), 128);
+        assert_eq!(offset_of!(GridUniforms, cursor_width), 136);
+        assert_eq!(offset_of!(GridUniforms, _pad_cursor), 140);
+        assert_eq!(offset_of!(GridUniforms, min_contrast), 144);
+        assert_eq!(offset_of!(GridUniforms, input_colorspace), 156);
+    }
+}

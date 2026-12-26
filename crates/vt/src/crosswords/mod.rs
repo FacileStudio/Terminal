@@ -115,6 +115,7 @@ bitflags! {
         /// DEC private mode 69 (DECLRMM): `CSI Pl ; Pr s` sets the left
         /// and right margins instead of saving the cursor.
         const LEFT_RIGHT_MARGIN       = 1 << 26;
+        const COLOR_SCHEME_NOTIFICATION = 1 << 27;
         const MOUSE_MODE = Self::MOUSE_REPORT_CLICK.bits() | Self::MOUSE_MOTION.bits() | Self::MOUSE_DRAG.bits() | Self::MOUSE_REPORT_X10.bits();
         const KITTY_KEYBOARD_PROTOCOL = Self::DISAMBIGUATE_ESC_CODES.bits()
                                       | Self::REPORT_EVENT_TYPES.bits()
@@ -646,6 +647,8 @@ where
     /// default (a config reload) change the cursor on screen, so a
     /// reload doesn't undo a program's insert-mode beam.
     cursor_is_default: bool,
+    saved_alt_cursor_style: Option<(CursorShape, bool, bool)>,
+    color_scheme_dark: bool,
     pub window_id: WindowId,
     pub route_id: usize,
     title_stack: Vec<String>,
@@ -765,6 +768,8 @@ impl<U: EventListener> Crosswords<U> {
             default_blinking_cursor: false,
             ignore_blink_mode: false,
             cursor_is_default: true,
+            saved_alt_cursor_style: None,
+            color_scheme_dark: true,
             window_id,
             route_id,
             title_stack: Default::default(),
@@ -1581,6 +1586,22 @@ impl<U: EventListener> Crosswords<U> {
     /// configuration changes it.
     pub fn set_default_colors(&mut self, colors: crate::config::colors::term::List) {
         self.default_colors = Some(colors);
+        let bg = ColorRgb::from_color_arr(colors[NamedColor::Background as usize]);
+        self.set_color_scheme(color_is_dark(bg));
+    }
+
+    /// Update the active color scheme and notify programs subscribed to mode 2031 when it changes.
+    pub fn set_color_scheme(&mut self, is_dark: bool) {
+        let changed = self.color_scheme_dark != is_dark;
+        self.color_scheme_dark = is_dark;
+        if changed && self.mode.contains(Mode::COLOR_SCHEME_NOTIFICATION) {
+            self.reply_color_scheme(is_dark);
+        }
+    }
+
+    fn reply_color_scheme(&mut self, is_dark: bool) {
+        let code = if is_dark { 1 } else { 2 };
+        self.reply(format!("\x1b[?997;{code}n"));
     }
 
     /// Answer the program: handed to the PTY's writer, or sent as an
@@ -1790,8 +1811,11 @@ impl<U: EventListener> Crosswords<U> {
 
         // Scroll between origin and bottom
         self.grid.sync_template_style();
+        let template = self.grid.bce_template();
         let offset = self.grid.display_offset();
-        let moved = self.grid.scroll_down_unmarked(&region, lines);
+        let moved = self
+            .grid
+            .scroll_down_unmarked_with(&region, lines, &template);
         self.damage_scroll(&region, -(lines as i32), moved, offset);
         // Partial-region scrolls move grid-plane images with their
         // content (kitty placements float and are not adjusted).
@@ -1824,8 +1848,11 @@ impl<U: EventListener> Crosswords<U> {
         }
 
         self.grid.sync_template_style();
+        let template = self.grid.bce_template();
         let pinned_offset = self.grid.display_offset();
-        let moved = self.grid.scroll_up_unmarked(&region, lines);
+        let moved = self
+            .grid
+            .scroll_up_unmarked_with(&region, lines, &template);
 
         // Scroll vi mode cursor.
         let viewport_top = Line(-(self.grid.display_offset() as i32));
@@ -3565,7 +3592,8 @@ impl<U: EventListener> Crosswords<U> {
 
         // Clear grid.
         self.grid.sync_template_style();
-        self.grid.reset_region(..);
+        let row_blank = self.grid.bce_template();
+        self.grid.reset_region_with(.., &row_blank);
         self.mark_fully_damaged();
     }
 
@@ -3732,10 +3760,16 @@ impl<U: EventListener> Crosswords<U> {
             // Drop information about the primary screens saved cursor.
             self.grid.saved_cursor = self.grid.cursor.clone();
             self.grid.saved_origin = self.mode.contains(Mode::ORIGIN);
+            self.saved_alt_cursor_style = Some((
+                self.cursor_shape,
+                self.blinking_cursor,
+                self.cursor_is_default,
+            ));
 
             // Reset alternate screen contents.
             self.inactive_grid.sync_template_style();
-            self.inactive_grid.reset_region(..);
+            let row_blank = self.inactive_grid.bce_template();
+            self.inactive_grid.reset_region_with(.., &row_blank);
 
             // The alt screen starts blank: sixel/iTerm2 placements
             // stashed from a previous alt session die with its
@@ -3778,6 +3812,7 @@ impl<U: EventListener> Crosswords<U> {
         // an alt-screen program's DECOM doesn't outlive it.
         if !self.mode.contains(Mode::ALT_SCREEN) {
             self.mode.set(Mode::ORIGIN, self.grid.saved_origin);
+            self.restore_alt_cursor_style();
         }
         self.selection = None;
         // The vi cursor may be on a scrollback row the alt screen does
@@ -3792,6 +3827,19 @@ impl<U: EventListener> Crosswords<U> {
             self.send_graphics_updates();
         }
         self.mark_fully_damaged();
+    }
+
+    fn restore_alt_cursor_style(&mut self) {
+        let Some((shape, blinking, is_default)) = self.saved_alt_cursor_style.take() else {
+            return;
+        };
+        self.cursor_is_default = is_default;
+        let changed = shape != self.cursor_shape || blinking != self.blinking_cursor;
+        self.show_cursor_style(shape, blinking);
+        if changed {
+            self.event_proxy
+                .send_event(RioEvent::CursorBlinkingChange, self.window_id);
+        }
     }
 
     #[inline]
@@ -4103,6 +4151,12 @@ fn color_reply(prefix: &str, color: ColorRgb, terminator: &str) -> String {
     )
 }
 
+fn color_is_dark(color: ColorRgb) -> bool {
+    let luminance =
+        color.r as u32 * 2126 + color.g as u32 * 7152 + color.b as u32 * 722;
+    luminance < 128 * 10000
+}
+
 impl<U: EventListener> Handler for Crosswords<U> {
     #[inline]
     fn set_mode(&mut self, mode: AnsiMode) {
@@ -4279,6 +4333,9 @@ impl<U: EventListener> Handler for Crosswords<U> {
             }
             NamedPrivateMode::BlinkingCursor => {}
             NamedPrivateMode::GraphemeCluster => self.mode.insert(Mode::GRAPHEME_CLUSTER),
+            NamedPrivateMode::ColorSchemeNotification => {
+                self.mode.insert(Mode::COLOR_SCHEME_NOTIFICATION)
+            }
             NamedPrivateMode::SyncUpdate => {
                 self.mode.insert(Mode::SYNC_UPDATE);
                 self.sync_update_started = Some(crate::time::Instant::now());
@@ -4368,6 +4425,9 @@ impl<U: EventListener> Handler for Crosswords<U> {
             }
             NamedPrivateMode::BlinkingCursor => {}
             NamedPrivateMode::GraphemeCluster => self.mode.remove(Mode::GRAPHEME_CLUSTER),
+            NamedPrivateMode::ColorSchemeNotification => {
+                self.mode.remove(Mode::COLOR_SCHEME_NOTIFICATION)
+            }
             NamedPrivateMode::SyncUpdate => self.end_sync_update(),
         }
     }
@@ -4429,6 +4489,9 @@ impl<U: EventListener> Handler for Crosswords<U> {
                 }
                 NamedPrivateMode::SyncUpdate => {
                     self.mode.contains(Mode::SYNC_UPDATE).into()
+                }
+                NamedPrivateMode::ColorSchemeNotification => {
+                    self.mode.contains(Mode::COLOR_SCHEME_NOTIFICATION).into()
                 }
                 NamedPrivateMode::ColumnMode => ModeState::NotSupported,
             },
@@ -4794,6 +4857,7 @@ impl<U: EventListener> Handler for Crosswords<U> {
         }
         self.active_charset = Default::default();
         self.cursor_is_default = true;
+        self.saved_alt_cursor_style = None;
         self.cursor_shape = self.default_cursor_shape;
         self.blinking_cursor = self.default_blinking_cursor;
         self.grid.reset();
@@ -5726,6 +5790,14 @@ impl<U: EventListener> Handler for Crosswords<U> {
     }
 
     #[inline]
+    fn private_device_status(&mut self, arg: usize) {
+        match arg {
+            996 => self.reply_color_scheme(self.color_scheme_dark),
+            _ => debug!("unknown private device status query: {}", arg),
+        }
+    }
+
+    #[inline]
     fn linefeed(&mut self) {
         self.index();
 
@@ -5752,6 +5824,7 @@ impl<U: EventListener> Handler for Crosswords<U> {
         self.grid.sync_template_style();
         let bg = self.grid.template_style().bg;
         let blank = self.grid.blank_with_bg(bg);
+        let row_blank = self.grid.bce_template();
 
         let screen_lines = self.grid.screen_lines();
 
@@ -5762,7 +5835,7 @@ impl<U: EventListener> Handler for Crosswords<U> {
                 // If clearing more than one line.
                 if cursor.row > 1 {
                     // Fully clear all lines before the current line.
-                    self.grid.reset_region(..cursor.row);
+                    self.grid.reset_region_with(..cursor.row, &row_blank);
                 }
 
                 // Clear up to the current column in the current line.
@@ -5790,7 +5863,7 @@ impl<U: EventListener> Handler for Crosswords<U> {
                 row.fill_cells(cursor.col.0, columns, blank);
 
                 if (cursor.row.0 as usize) < screen_lines - 1 {
-                    self.grid.reset_region((cursor.row + 1)..);
+                    self.grid.reset_region_with((cursor.row + 1).., &row_blank);
                 }
 
                 let range = cursor.row..Line(screen_lines as i32);
@@ -5813,7 +5886,7 @@ impl<U: EventListener> Handler for Crosswords<U> {
             }
             ClearMode::All => {
                 if self.mode.contains(Mode::ALT_SCREEN) {
-                    self.grid.reset_region(..);
+                    self.grid.reset_region_with(.., &row_blank);
                     let columns = self.grid.columns();
                     self.clip_atlas_placements(0, screen_lines as i32, 0, columns);
                 } else {
@@ -5822,7 +5895,7 @@ impl<U: EventListener> Handler for Crosswords<U> {
                     // their content into scrollback untouched.
                     let old_offset = self.grid.display_offset();
 
-                    self.grid.clear_viewport();
+                    self.grid.clear_viewport_with(&row_blank);
 
                     // Compute number of lines scrolled by clearing the viewport.
                     let lines = self.grid.display_offset().saturating_sub(old_offset);
@@ -8393,6 +8466,38 @@ mod tests {
     }
 
     #[test]
+    fn delete_line_drops_inverse_on_blank_row() {
+        let (cw, _) = cursor_after(b"\x1b[1;1Hrow0\x1b[2;1Hrow1\x1b[1;1H\x1b[7m\x1b[M\x1b[0m");
+        let cell = cw.grid[Line(4)][Column(0)];
+        let style = cw.grid.style_of(&cell);
+        assert!(!style.flags.contains(crate::crosswords::style::StyleFlags::INVERSE));
+    }
+
+    #[test]
+    fn scroll_up_drops_underline_but_keeps_bg_bce() {
+        use crate::config::colors::{AnsiColor, NamedColor};
+        use crate::crosswords::style::StyleFlags;
+
+        let (cw, _) = cursor_after(b"\x1b[4;41m\x1b[S\x1b[0m");
+        let cell = cw.grid[Line(4)][Column(0)];
+        let style = cw.grid.style_of(&cell);
+        assert!(!style.flags.contains(StyleFlags::UNDERLINE));
+        assert_eq!(style.bg, AnsiColor::Named(NamedColor::Red));
+    }
+
+    #[test]
+    fn insert_blank_lines_drops_strikeout_but_keeps_bg_bce() {
+        use crate::config::colors::{AnsiColor, NamedColor};
+        use crate::crosswords::style::StyleFlags;
+
+        let (cw, _) = cursor_after(b"\x1b[1;1H\x1b[9;41m\x1b[L\x1b[0m");
+        let cell = cw.grid[Line(0)][Column(0)];
+        let style = cw.grid.style_of(&cell);
+        assert!(!style.flags.contains(StyleFlags::STRIKEOUT));
+        assert_eq!(style.bg, AnsiColor::Named(NamedColor::Red));
+    }
+
+    #[test]
     fn cuu_cud_in_origin_mode_move_relative_to_the_cursor() {
         // Region rows 2-4; origin mode homes the cursor to row 2 (index
         // 1). One row down is index 2: the move is relative, so the
@@ -9083,6 +9188,53 @@ mod tests {
         cw.reset_damage();
         parser.advance(&mut cw, b"\x1b]50;CursorShape=1\x07");
         assert_eq!(cw.peek_damage_event(), None, "already a beam");
+    }
+
+    #[test]
+    fn leaving_alt_screen_restores_primary_cursor_style() {
+        let mut cw = make_crosswords();
+        let mut parser = crate::performer::handler::Processor::default();
+        cw.set_default_cursor_style(CursorShape::Block, Some(false));
+        parser.advance(&mut cw, b"\x1b[6 q");
+        assert_eq!((cw.cursor_shape, cw.blinking_cursor), (CursorShape::Beam, false));
+        parser.advance(&mut cw, b"\x1b[?1049h\x1b[2 q");
+        assert_eq!((cw.cursor_shape, cw.blinking_cursor), (CursorShape::Block, false));
+        parser.advance(&mut cw, b"\x1b[?1049l");
+        assert_eq!((cw.cursor_shape, cw.blinking_cursor), (CursorShape::Beam, false));
+        assert!(!cw.cursor_is_default);
+
+        cw.set_default_cursor_style(CursorShape::Beam, Some(true));
+        parser.advance(&mut cw, b"\x1b[0 q");
+        assert_eq!((cw.cursor_shape, cw.blinking_cursor), (CursorShape::Beam, true));
+        parser.advance(&mut cw, b"\x1b[?1049h\x1b[2 q\x1b[?1049l");
+        assert_eq!((cw.cursor_shape, cw.blinking_cursor), (CursorShape::Beam, true));
+        assert!(cw.cursor_is_default);
+    }
+
+    #[test]
+    fn color_scheme_notification_mode_2031_and_dsr_996() {
+        let events = std::sync::Arc::new(parking_lot::Mutex::new(Vec::<String>::new()));
+        let sink = events.clone();
+        let mut cw = make_crosswords();
+        cw.set_reply_sink(Some(ReplySink(Box::new(move |s| sink.lock().push(s)))));
+        let mut parser = crate::performer::handler::Processor::default();
+        let take = || std::mem::take(&mut *events.lock());
+
+        parser.advance(&mut cw, b"\x1b[?2031$p\x1b[?996n");
+        assert_eq!(take(), ["\x1b[?2031;2$y", "\x1b[?997;1n"]);
+
+        cw.set_color_scheme(false);
+        parser.advance(&mut cw, b"\x1b[?996n\x1b[?2031h\x1b[?2031$p");
+        assert_eq!(take(), ["\x1b[?997;2n", "\x1b[?2031;1$y"]);
+
+        cw.set_color_scheme(false);
+        cw.set_color_scheme(true);
+        cw.set_color_scheme(false);
+        assert_eq!(take(), ["\x1b[?997;1n", "\x1b[?997;2n"]);
+
+        parser.advance(&mut cw, b"\x1b[?2031l\x1b[?2031$p");
+        cw.set_color_scheme(true);
+        assert_eq!(take(), ["\x1b[?2031;2$y"]);
     }
 
     // A cursor move is a frame, for the cursor itself, and copies no

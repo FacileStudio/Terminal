@@ -72,6 +72,7 @@ impl PrivateMode {
             2004 => Self::Named(NamedPrivateMode::BracketedPaste),
             2026 => Self::Named(NamedPrivateMode::SyncUpdate),
             2027 => Self::Named(NamedPrivateMode::GraphemeCluster),
+            2031 => Self::Named(NamedPrivateMode::ColorSchemeNotification),
             _ => Self::Unknown(mode),
         }
     }
@@ -143,6 +144,8 @@ pub enum NamedPrivateMode {
     /// width-bearing codepoint. Queryable via DECRQM, which is how
     /// applications detect support. Default: reset.
     GraphemeCluster = 2027,
+    /// Color scheme update notifications (DEC private mode 2031).
+    ColorSchemeNotification = 2031,
 }
 
 /// Mode for clearing line.

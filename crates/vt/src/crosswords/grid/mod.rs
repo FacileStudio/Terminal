@@ -432,47 +432,40 @@ impl<T: GridSquare + Default + PartialEq + Clone> Grid<T> {
         region: &Range<Line>,
         positions: usize,
     ) -> bool {
-        // When rotating the entire region, just reset everything.
+        let template = self.cursor.template.clone();
+        self.scroll_down_unmarked_with(region, positions, &template)
+    }
+
+    pub fn scroll_down_unmarked_with(
+        &mut self,
+        region: &Range<Line>,
+        positions: usize,
+        template: &T,
+    ) -> bool {
         if region.end - region.start <= positions {
             for i in (region.start.0..region.end.0).map(Line::from) {
-                self.raw.row_mut_discard(i).reset(&self.cursor.template);
+                self.raw.row_mut_discard(i).reset(template);
             }
 
             return false;
         }
 
-        // Which implementation we can use depends on the existence of a scrollback history.
-        //
-        // Since a scrollback history prevents us from rotating the entire buffer downwards, we
-        // instead have to rely on a slower, swap-based implementation.
         if self.max_scroll_limit == 0 {
-            // Swap the lines fixed at the bottom to their target positions after rotation.
-            //
-            // Since we've made sure that the rotation will never rotate away the entire region, we
-            // know that the position of the fixed lines before the rotation must already be
-            // visible.
-            //
-            // We need to start from the top, to make sure the fixed lines aren't swapped with each
-            // other.
             let screen_lines = self.screen_lines() as i32;
             for i in (region.end.0..screen_lines).map(Line::from) {
                 self.raw.swap(i, i - positions as i32);
             }
 
-            // Rotate the entire line buffer downward.
             self.raw.rotate_down(positions);
 
-            // Ensure all new lines are fully cleared.
             for i in (0..positions).map(Line::from) {
-                self.raw.row_mut_discard(i).reset(&self.cursor.template);
+                self.raw.row_mut_discard(i).reset(template);
             }
 
-            // Swap the fixed lines at the top back into position.
             for i in (0..region.start.0).map(Line::from) {
                 self.raw.swap(i, i + positions);
             }
         } else {
-            // Subregion rotation.
             let range = (region.start + positions).0..region.end.0;
             for line in range.rev().map(Line::from) {
                 self.raw.swap(line, line - positions);
@@ -480,7 +473,7 @@ impl<T: GridSquare + Default + PartialEq + Clone> Grid<T> {
 
             let range = region.start.0..(region.start + positions).0;
             for line in range.rev().map(Line::from) {
-                self.raw.row_mut_discard(line).reset(&self.cursor.template);
+                self.raw.row_mut_discard(line).reset(template);
             }
         }
 
@@ -514,74 +507,57 @@ impl<T: GridSquare + Default + PartialEq + Clone> Grid<T> {
     /// `scroll_up` leaving moved rows their own dirty bit. False when
     /// the whole region was cleared.
     pub fn scroll_up_unmarked(&mut self, region: &Range<Line>, positions: usize) -> bool {
-        // When rotating the entire region with fixed lines at the top, just reset everything.
+        let template = self.cursor.template.clone();
+        self.scroll_up_unmarked_with(region, positions, &template)
+    }
+
+    pub fn scroll_up_unmarked_with(
+        &mut self,
+        region: &Range<Line>,
+        positions: usize,
+        template: &T,
+    ) -> bool {
         if region.end - region.start <= positions && region.start != 0 {
             for i in (region.start.0..region.end.0).map(Line::from) {
-                self.raw.row_mut_discard(i).reset(&self.cursor.template);
+                self.raw.row_mut_discard(i).reset(template);
             }
 
             return false;
         }
 
-        // Whether the rows entering at the bottom came round from the top
-        // of the ring (the history's oldest, or its headroom): they need no
-        // clearing, only blank rows.
         let mut rotated = false;
 
-        // Only rotate the entire history if the active region starts at the top.
         if region.start == 0 {
-            // A viewport scrolled into history stays pinned to the same
-            // absolute rows by growing the offset alongside history.
-            // This belongs to this branch only: a sub-region scroll
-            // (region.start != 0, e.g. IL/DL) adds nothing to history,
-            // and bumping the offset for it drifts the offset past the
-            // rows that exist; `compute_index` then resolves visible
-            // lines to the wrong storage slots.
             if self.display_offset != 0 {
                 self.display_offset =
                     min(self.display_offset + positions, self.max_scroll_limit);
             }
-            // Create scrollback for the new lines. Whatever the cap
-            // refuses to grow is evicted off the ring instead.
             let grown = min(positions, self.max_scroll_limit - self.history_size());
             self.total_lines_scrolled += (positions - grown) as u64;
             self.increase_scroll_limit(positions);
 
-            // Swap the lines fixed at the top to their target positions after rotation.
-            //
-            // Since we've made sure that the rotation will never rotate away the entire region, we
-            // know that the position of the fixed lines before the rotation must already be
-            // visible.
-            //
-            // We need to start from the bottom, to make sure the fixed lines aren't swapped with
-            // each other.
             for i in (0..region.start.0).rev().map(Line::from) {
                 self.raw.swap(i, i + positions);
             }
 
-            // Rotate the entire line buffer upward. The rows that come
-            // round to the bottom are given blank ones below.
             self.raw.rotate_unfilled(-(positions as isize));
             rotated = true;
 
-            // Swap the fixed lines at the bottom back into position.
             let screen_lines = self.screen_lines() as i32;
             for i in (region.end.0..screen_lines).rev().map(Line::from) {
                 self.raw.swap(i, i - positions);
             }
         } else {
-            // Rotate lines without moving anything into history.
             for i in (region.start.0..region.end.0 - positions as i32).map(Line::from) {
                 self.raw.swap(i, i + positions);
             }
         }
 
-        // Ensure all new lines are fully cleared.
         for i in (region.end.0 - positions as i32..region.end.0).map(Line::from) {
             if rotated {
-                self.raw.blank_line(i, &self.cursor.template);
+                self.raw.blank_line(i, template);
             } else {
-                self.raw.row_mut_discard(i).reset(&self.cursor.template);
+                self.raw.row_mut_discard(i).reset(template);
             }
         }
 
@@ -589,7 +565,11 @@ impl<T: GridSquare + Default + PartialEq + Clone> Grid<T> {
     }
 
     pub fn clear_viewport(&mut self) {
-        // Determine how many lines to scroll up by.
+        let template = self.cursor.template.clone();
+        self.clear_viewport_with(&template);
+    }
+
+    pub fn clear_viewport_with(&mut self, template: &T) {
         let end = Pos::new(Line(self.lines as i32 - 1), Column(self.columns()));
         let mut iter = self.iter_from(end);
         while let Some(square) = iter.prev() {
@@ -601,12 +581,14 @@ impl<T: GridSquare + Default + PartialEq + Clone> Grid<T> {
         let positions = (iter.current.row.0 + 1) as usize;
         let region = Line(0)..Line(self.lines as i32);
 
-        // Clear the viewport.
-        self.scroll_up(&region, positions);
+        if self.scroll_up_unmarked_with(&region, positions, template)
+            && (region.start.0 != 0 || region.end.0 as usize != self.screen_lines())
+        {
+            self.mark_region_dirty(&region);
+        }
 
-        // Reset rotated lines.
         for line in (0..(self.lines - positions)).map(Line::from) {
-            self.raw.row_mut_discard(line).reset(&self.cursor.template);
+            self.raw.row_mut_discard(line).reset(template);
         }
     }
 
@@ -635,6 +617,14 @@ impl<T: Default> Grid<T> {
     where
         T: GridSquare + Clone + Default + PartialEq,
     {
+        let template = self.cursor.template.clone();
+        self.reset_region_with(bounds, &template);
+    }
+
+    pub fn reset_region_with<R: RangeBounds<Line>>(&mut self, bounds: R, template: &T)
+    where
+        T: GridSquare + Clone + Default + PartialEq,
+    {
         let start = match bounds.start_bound() {
             Bound::Included(line) => *line,
             Bound::Excluded(line) => *line + 1,
@@ -651,7 +641,7 @@ impl<T: Default> Grid<T> {
         debug_assert!(end <= self.screen_lines() as i32);
 
         for line in (start.0..end.0).map(Line::from) {
-            self.raw.row_mut_discard(line).reset(&self.cursor.template);
+            self.raw.row_mut_discard(line).reset(template);
         }
     }
 
@@ -1069,6 +1059,24 @@ impl Grid<Square> {
         }
 
         // Fallback: intern a regular style. Should be rare in practice.
+        let style = Style {
+            bg,
+            ..Style::default()
+        };
+        let id = self.intern_style(style);
+        Square::default().with_style_id(id)
+    }
+
+    #[inline]
+    pub fn bce_template(&mut self) -> Square {
+        let bg = self.cursor.pending_style.bg;
+        if bg
+            == crate::config::colors::AnsiColor::Named(
+                crate::config::colors::NamedColor::Background,
+            )
+        {
+            return Square::default();
+        }
         let style = Style {
             bg,
             ..Style::default()
