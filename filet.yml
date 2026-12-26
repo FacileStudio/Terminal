@@ -1,0 +1,13 @@
+kind: app
+
+ignore: [.git, target, dist, build, coverage, assets, extra]
+extensions: [.rs, .sh]
+
+disabled:
+  - gen.line.long
+
+rust:
+  fmt:
+    edition: "2021"
+    max_width: 100
+    use_small_heuristics: Max
