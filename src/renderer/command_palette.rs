@@ -4,9 +4,9 @@
 // LICENSE file in the root directory of this source tree.
 
 use crate::renderer::scrollbar;
+use std::time::Instant;
 use terminal_backend::sugarloaf::text::DrawOpts;
 use terminal_backend::sugarloaf::Sugarloaf;
-use std::time::Instant;
 
 /// Convert `[f32; 4]` colour to `[u8; 4]` for the `Text` API (the
 /// vertex shader premultiplies, so pass non-premul RGBA).
@@ -43,8 +43,8 @@ const COPY_ICON_PAGE_H: f32 = 12.0;
 const COPY_ICON_OFFSET: f32 = 3.0;
 const COPY_ICON_STROKE: f32 = 1.0;
 const COPY_ICON_RADIUS: f32 = 2.0;
-const COPY_ICON_W: f32 = COPY_ICON_PAGE_W + COPY_ICON_OFFSET; // 13
-const COPY_ICON_H: f32 = COPY_ICON_PAGE_H + COPY_ICON_OFFSET; // 15
+const COPY_ICON_W: f32 = COPY_ICON_PAGE_W + COPY_ICON_OFFSET;
+const COPY_ICON_H: f32 = COPY_ICON_PAGE_H + COPY_ICON_OFFSET;
 
 const SEPARATOR_HEIGHT: f32 = 1.0;
 const RESULTS_MARGIN_TOP: f32 = 2.0;
@@ -421,7 +421,7 @@ fn fuzzy_score(query: &str, target: &str) -> Option<i32> {
     }
 
     if qi < query_lower.len() {
-        return None; // Not all query chars matched
+        return None;
     }
 
     // Bonus for matching near the start
@@ -637,14 +637,14 @@ impl CommandPalette {
 
         // Outside palette bounds
         if mouse_x < px || mouse_x > px + pw || mouse_y < py || mouse_y > py + ph {
-            return Err(()); // Close palette
+            return Err(());
         }
 
         // Results area starts after input + separator
         let results_y =
             py + PALETTE_PADDING + INPUT_HEIGHT + SEPARATOR_HEIGHT + RESULTS_MARGIN_TOP;
         if mouse_y < results_y {
-            return Ok(None); // Clicked on input area
+            return Ok(None);
         }
 
         let relative_y = mouse_y - results_y;
@@ -891,10 +891,8 @@ impl CommandPalette {
             track_height,
             normalized,
         ) {
-            let opacity = scrollbar::opacity_from_last_scroll(
-                self.last_scroll_time,
-                false, // palette has no drag interaction
-            );
+            let opacity =
+                scrollbar::opacity_from_last_scroll(self.last_scroll_time, false);
             let bar_x = input_x + input_width
                 - scrollbar::SCROLLBAR_WIDTH
                 - scrollbar::SCROLLBAR_MARGIN;
@@ -966,7 +964,7 @@ mod tests {
     #[test]
     fn test_fuzzy_matching() {
         let mut palette = CommandPalette::new();
-        palette.query = "nt".to_string(); // Should match "New Tab", "Next Tab", etc.
+        palette.query = "nt".to_string();
         let filtered = palette.filtered_rows();
         assert!(!filtered.is_empty());
     }

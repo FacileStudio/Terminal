@@ -9,7 +9,9 @@ use crate::crosswords::pos::{Column, Line, Pos};
 use crate::crosswords::Crosswords;
 use crate::event::{EventListener, WindowId};
 use crate::performer::handler::Handler;
-use terminal_graphics::{ColorType, GraphicData, GraphicId, ResizeCommand, ResizeParameter};
+use terminal_graphics::{
+    ColorType, GraphicData, GraphicId, ResizeCommand, ResizeParameter,
+};
 
 // Common test utilities
 
@@ -79,7 +81,7 @@ fn test_direct_parse_transmit() {
     let graphic = &handler.graphics[0];
     assert_eq!(graphic.width, 1);
     assert_eq!(graphic.height, 1);
-    assert_eq!(graphic.pixels.len(), 4); // 1x1x4 bytes (RGBA)
+    assert_eq!(graphic.pixels.len(), 4);
     assert_eq!(graphic.id.get(), 1);
 }
 
@@ -510,7 +512,7 @@ fn test_cursor_movement_no_move() {
         z_index: 0,
         virtual_placement: false,
         unicode_placeholder: 0,
-        cursor_movement: 1, // Don't move cursor
+        cursor_movement: 1,
         cell_x_offset: 0,
         cell_y_offset: 0,
     };
@@ -1056,7 +1058,7 @@ fn test_store_graphic() {
         10_000,
     );
 
-    let pixels = vec![255u8, 0, 0, 255]; // 1x1 red pixel
+    let pixels = vec![255u8, 0, 0, 255];
     let graphic = GraphicData {
         id: GraphicId::new(100),
         width: 1,
@@ -1094,7 +1096,7 @@ fn test_place_nonexistent_graphic() {
     );
 
     let placement = kitty_graphics_protocol::PlacementRequest {
-        image_id: 999, // Doesn't exist
+        image_id: 999,
         placement_id: 0,
         x: 5,
         y: 3,
@@ -1382,7 +1384,7 @@ fn test_eviction_removes_dangling_placements() {
     };
 
     // Add a graphic that will be evicted
-    let pixels = vec![255u8; 200]; // 200 bytes, exceeds 100 limit
+    let pixels = vec![255u8; 200];
     let data = GraphicData {
         id: GraphicId::new(1),
         width: 10,
@@ -2159,11 +2161,7 @@ fn test_implicit_id_no_response() {
     let mut state = KittyGraphicsState::default();
 
     // Transmit with no explicit ID
-    let params: Vec<&[u8]> = vec![
-        b"G",
-        b"a=t,f=32,s=1,v=1",
-        b"/w==", // 1 byte base64
-    ];
+    let params: Vec<&[u8]> = vec![b"G", b"a=t,f=32,s=1,v=1", b"/w=="];
 
     let response = kitty_graphics_protocol::parse(&params, &mut state);
     // Should have graphic data but no response string
@@ -2283,11 +2281,7 @@ fn test_default_format_is_rgba() {
     // Test: default format is RGBA
     let mut state = KittyGraphicsState::default();
     // No f= parameter — should default to RGBA (f=32)
-    let params: Vec<&[u8]> = vec![
-        b"G",
-        b"a=t,s=1,v=1,i=1",
-        b"/////w==", // 4 bytes = 1x1 RGBA
-    ];
+    let params: Vec<&[u8]> = vec![b"G", b"a=t,s=1,v=1,i=1", b"/////w=="];
     let resp = kitty_graphics_protocol::parse(&params, &mut state);
     assert!(resp.is_some());
     let data = resp.unwrap().graphic_data;
@@ -2469,8 +2463,8 @@ fn test_grayscale_format_conversion() {
     let resp = kitty_graphics_protocol::parse(&params, &mut state);
     assert!(resp.is_some());
     let data = resp.unwrap().graphic_data.unwrap();
-    assert_eq!(data.pixels.len(), 8); // 2 pixels * 4 bytes RGBA
-                                      // First pixel: gray=128 → [128, 128, 128, 255]
+    assert_eq!(data.pixels.len(), 8);
+    // First pixel: gray=128 → [128, 128, 128, 255]
     assert_eq!(data.pixels[0], 128);
     assert_eq!(data.pixels[1], 128);
     assert_eq!(data.pixels[2], 128);
@@ -2489,13 +2483,13 @@ fn test_gray_alpha_format_conversion() {
     let resp = kitty_graphics_protocol::parse(&params, &mut state);
     assert!(resp.is_some());
     let data = resp.unwrap().graphic_data.unwrap();
-    assert_eq!(data.pixels.len(), 4); // 1 pixel * 4 bytes RGBA
-                                      // gray=128, alpha=200 → [128, 128, 128, 200]
+    assert_eq!(data.pixels.len(), 4);
+    // gray=128, alpha=200 → [128, 128, 128, 200]
     assert_eq!(data.pixels[0], 128);
     assert_eq!(data.pixels[1], 128);
     assert_eq!(data.pixels[2], 128);
     assert_eq!(data.pixels[3], 200);
-    assert!(!data.is_opaque); // alpha != 255
+    assert!(!data.is_opaque);
 }
 
 // Free-data deletion bug regression tests.
@@ -2576,7 +2570,7 @@ fn test_delete_uppercase_a_clears_all_image_data() {
         x: 0,
         y: 0,
         z_index: 0,
-        delete_data: true, // simulating d=A
+        delete_data: true,
     };
     term.delete_graphics(delete);
 
@@ -2602,7 +2596,7 @@ fn test_delete_lowercase_a_keeps_image_data() {
         x: 0,
         y: 0,
         z_index: 0,
-        delete_data: false, // d=a (lowercase)
+        delete_data: false,
     };
     term.delete_graphics(delete);
 
@@ -2638,7 +2632,7 @@ fn test_delete_uppercase_n_frees_image_via_number() {
     let delete = DeleteRequest {
         action: b'n',
         image_id: 0,
-        image_number: 9, // canonical: I= for d=n
+        image_number: 9,
         placement_id: 0,
         x: 0,
         y: 0,
@@ -2669,8 +2663,8 @@ fn test_delete_uppercase_r_frees_image_range() {
         image_id: 0,
         image_number: 0,
         placement_id: 0,
-        x: 1, // range start
-        y: 5, // range end
+        x: 1,
+        y: 5,
         z_index: 0,
         delete_data: true,
     };
@@ -2858,7 +2852,7 @@ fn test_eviction_prefers_inactive_screen_images() {
     use crate::ansi::graphics::{Graphics, KittyScreenState, StoredImage};
 
     let mut graphics = Graphics {
-        total_limit: 100, // tiny limit so a 60-byte add forces eviction
+        total_limit: 100,
         ..Graphics::default()
     };
 
@@ -3033,8 +3027,8 @@ fn test_kitten_icat_two_invocations_without_explicit_id_keep_both_images() {
     term.graphics.cell_height = 20.0;
 
     // Two distinguishable 1x1 RGBA pixels (red, then green).
-    icat_invocation(&mut term, b"/wAA/w==", None); // red
-    icat_invocation(&mut term, b"AP8A/w==", None); // green
+    icat_invocation(&mut term, b"/wAA/w==", None);
+    icat_invocation(&mut term, b"AP8A/w==", None);
 
     assert_eq!(
         term.graphics.kitty_images.len(),
@@ -3638,11 +3632,11 @@ fn test_resize_narrow_with_multi_row_image() {
         width: 0,
         height: 0,
         columns: 1,
-        rows: 8, // 8-row image
+        rows: 8,
         z_index: 0,
         virtual_placement: false,
         unicode_placeholder: 0,
-        cursor_movement: 0, // Default: cursor moves to last row of image
+        cursor_movement: 0,
         cell_x_offset: 0,
         cell_y_offset: 0,
     };
@@ -3858,7 +3852,7 @@ fn test_resize_narrow_with_prompt_after_image() {
         z_index: 0,
         virtual_placement: false,
         unicode_placeholder: 0,
-        cursor_movement: 0, // Default kitty behaviour: cursor stays on the last row of image
+        cursor_movement: 0,
         cell_x_offset: 0,
         cell_y_offset: 0,
     };

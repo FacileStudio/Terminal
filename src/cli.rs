@@ -2,9 +2,9 @@
 // which is licensed under Apache 2.0 license.
 
 use clap::{Args, Parser, ValueHint};
-use terminal_backend::config::Shell;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
+use terminal_backend::config::Shell;
 
 #[derive(Parser, Default, Debug)]
 #[clap(author, about, version)]
@@ -54,6 +54,10 @@ pub struct TerminalOptions {
     /// Set the Wayland app_id or X11 WM_CLASS (Linux/BSD only)
     #[clap(long)]
     pub app_id: Option<String>,
+
+    /// Toggle or start the quake dropdown window
+    #[clap(long)]
+    pub quake: bool,
 }
 
 impl TerminalOptions {
@@ -166,50 +170,39 @@ mod tests {
     }
 
     #[test]
-    fn title_pins_the_window_title() {
-        let mut config = Config::default();
-        options(&["--title=btop", "--title-placeholder=x"])
-            .overrides()
-            .apply(&mut config);
-        assert_eq!(config.title.content, "btop");
-        assert_eq!(config.title.placeholder.as_deref(), Some("btop"));
+    fn title_overrides() {
+        let mut pinned = Config::default();
+        options(&["--title=btop", "--title-placeholder=x"]).overrides().apply(&mut pinned);
+        assert_eq!(pinned.title.content, "btop");
+        assert_eq!(pinned.title.placeholder.as_deref(), Some("btop"));
+
+        let mut placeholder = Config::default();
+        let content = placeholder.title.content.clone();
+        options(&["--title-placeholder=x"]).overrides().apply(&mut placeholder);
+        assert_eq!(placeholder.title.content, content);
+        assert_eq!(placeholder.title.placeholder.as_deref(), Some("x"));
+
+        let mut configured = Config::default();
+        configured.title.placeholder = Some(String::from("Rio"));
+        let opts = options(&[]);
+        assert!(!opts.quake);
+        opts.overrides().apply(&mut configured);
+        assert_eq!(configured.title.placeholder.as_deref(), Some("Rio"));
+        assert!(!configured.hold);
     }
 
     #[test]
-    fn title_placeholder_keeps_the_title_template() {
-        let mut config = Config::default();
-        let content = config.title.content.clone();
-        options(&["--title-placeholder=x"])
-            .overrides()
-            .apply(&mut config);
-        assert_eq!(config.title.content, content);
-        assert_eq!(config.title.placeholder.as_deref(), Some("x"));
-    }
-
-    #[test]
-    fn no_flags_keep_the_configured_title() {
-        let mut config = Config::default();
-        config.title.placeholder = Some(String::from("Rio"));
-        options(&[]).overrides().apply(&mut config);
-        assert_eq!(config.title.placeholder.as_deref(), Some("Rio"));
-        assert!(!config.hold);
-    }
-
-    #[test]
-    fn command_survives_reapplying() {
+    fn command_and_hold_flags() {
         let overrides = options(&["-e", "htop"]).overrides();
         let mut config = Config::default();
         overrides.apply(&mut config);
         assert_eq!(config.shell.program.as_deref(), Some("htop"));
         assert!(!config.use_fork);
-    }
 
-    #[test]
-    fn hold_flag_sets_hold() {
-        let mut config = Config::default();
-        options(&["--hold", "-e", "true"])
-            .overrides()
-            .apply(&mut config);
-        assert!(config.hold);
+        let mut held = Config::default();
+        let opts = options(&["--hold", "--quake", "-e", "true"]);
+        assert!(opts.quake);
+        opts.overrides().apply(&mut held);
+        assert!(held.hold);
     }
 }

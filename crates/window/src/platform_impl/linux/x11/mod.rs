@@ -361,7 +361,7 @@ impl<T: 'static> EventLoop<T> {
             wm_delete_window,
             net_wm_ping,
             redraw_sender: WakeSender {
-                sender: redraw_sender, // not used again so no clone
+                sender: redraw_sender,
                 waker: waker.clone(),
             },
             vsync_sender: WakeSender {
@@ -369,7 +369,7 @@ impl<T: 'static> EventLoop<T> {
                 waker: waker.clone(),
             },
             activation_sender: WakeSender {
-                sender: activation_token_sender, // not used again so no clone
+                sender: activation_token_sender,
                 waker: waker.clone(),
             },
             device_events: Default::default(),
@@ -424,7 +424,7 @@ impl<T: 'static> EventLoop<T> {
 
         xconn
             .select_xkb_events(
-                0x100, // Use the "core keyboard device"
+                0x100,
                 xkb::EventType::NEW_KEYBOARD_NOTIFY
                     | xkb::EventType::MAP_NOTIFY
                     | xkb::EventType::STATE_NOTIFY,

@@ -155,7 +155,7 @@ impl fmt::Display for BadImage {
                      pixels supplied by the `rgba` argument ({pixel_count:?}). For those \
                      dimensions, the expected pixel count is {width_x_height:?}.",
                 )
-            },
+            }
             BadImage::HotspotOutOfBounds { width, height, hotspot_x, hotspot_y } => write!(
                 f,
                 "The specified hotspot ({hotspot_x:?}, {hotspot_y:?}) is outside the image bounds \

@@ -251,7 +251,7 @@ extern_methods!(
 );
 
 #[allow(dead_code)]
-#[repr(isize)] // NSInteger
+#[repr(isize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum NSWindowTitleVisibility {
     #[doc(alias = "NSWindowTitleVisible")]
@@ -265,7 +265,7 @@ unsafe impl Encode for NSWindowTitleVisibility {
 }
 
 #[allow(dead_code)]
-#[repr(usize)] // NSUInteger
+#[repr(usize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum NSWindowButton {
     #[doc(alias = "NSWindowCloseButton")]
@@ -391,7 +391,7 @@ unsafe impl Encode for NSWindowStyleMask {
 }
 
 #[allow(dead_code)]
-#[repr(usize)] // NSUInteger
+#[repr(usize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum NSBackingStoreType {
     NSBackingStoreRetained = 0,
@@ -404,7 +404,7 @@ unsafe impl Encode for NSBackingStoreType {
 }
 
 #[allow(dead_code)]
-#[repr(usize)] // NSUInteger
+#[repr(usize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum NSWindowSharingType {
     NSWindowSharingNone = 0,
@@ -417,7 +417,7 @@ unsafe impl Encode for NSWindowSharingType {
 }
 
 #[allow(dead_code)]
-#[repr(isize)] // NSInteger
+#[repr(isize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum NSWindowOrderingMode {
     NSWindowAbove = 1,
@@ -430,7 +430,7 @@ unsafe impl Encode for NSWindowOrderingMode {
 }
 
 #[allow(dead_code)]
-#[repr(isize)] // NSInteger
+#[repr(isize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum NSWindowTabbingMode {
     NSWindowTabbingModeAutomatic = 0,

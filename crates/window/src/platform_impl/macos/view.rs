@@ -563,7 +563,6 @@ declare_class!(
 
             // Snapshot the input source before the IME sees the key. Some
             // IMEs (AquaSKK, macSKK) switch input mode on bare keys — Ctrl+J
-            // for hiragana, `q` for katakana — through `selectMode()`, with
             // no NSTextInputClient callback to observe. Each mode is a
             // distinct input source, so a source ID that changed across
             // `interpretKeyEvents` means the IME captured the key. Only
@@ -1097,7 +1096,7 @@ impl WinitView {
             && (current_size.width - size.width).abs() < 1.0
             && (current_size.height - size.height).abs() < 1.0
         {
-            return; // No significant change, skip update
+            return;
         }
 
         self.ivars().ime_position.set(position);
@@ -1218,7 +1217,6 @@ impl WinitView {
                         // but at the same time the modifier became active.
                         //
                         // But this scenario is possible if we released modifiers
-                        // while the application was not in focus. (Because we don't
                         // get informed of modifier key events while the application
                         // is not focused)
 

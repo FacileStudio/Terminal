@@ -12,6 +12,9 @@ use terminal_backend::clipboard::Clipboard;
 use terminal_backend::config::Config as RioConfig;
 use terminal_backend::error::{RioError, RioErrorLevel, RioErrorType};
 
+use routes::{assistant, RoutePath};
+use rustc_hash::FxHashMap;
+use std::time::{Duration, Instant};
 use terminal_backend::event::WindowId;
 use terminal_window::dpi::{PhysicalPosition, PhysicalSize};
 use terminal_window::event_loop::ActiveEventLoop;
@@ -21,9 +24,6 @@ use terminal_window::platform::startup_notify::{
     self, EventLoopExtStartupNotify, WindowAttributesExtStartupNotify,
 };
 use terminal_window::window::Window;
-use routes::{assistant, RoutePath};
-use rustc_hash::FxHashMap;
-use std::time::{Duration, Instant};
 
 const TERMINAL_TITLE: &str = "Terminal";
 
@@ -429,7 +429,7 @@ impl Route<'_> {
                         }
                     }
                 }
-                true // Block all input when command palette is active
+                true
             }
 
             Modal::ConfirmQuit => {
@@ -858,7 +858,6 @@ impl<'a> RouteWindow<'a> {
     //         // For game loop rendering, the standard redraw is fine
     //         self.request_redraw();
     //     }
-    // }
 
     #[inline]
     pub fn update_vblank_interval(&mut self) {
@@ -873,7 +872,7 @@ impl<'a> RouteWindow<'a> {
                 .current_monitor()
                 .and_then(|monitor| monitor.refresh_rate_millihertz())
                 .unwrap_or(60_000) as f64
-                / 1000.0; // Convert millihertz to Hz
+                / 1000.0;
 
             // Calculate frame time in microseconds (1,000,000 µs / refresh_rate)
             let frame_time_us = (1_000_000.0 / refresh_rate_hz) as u64;
@@ -951,7 +950,7 @@ impl<'a> RouteWindow<'a> {
         // On macOS, CVDisplayLink handles VSync synchronization automatically,
         // so we don't need to calculate vblank intervals
         #[cfg(target_os = "macos")]
-        let monitor_vblank_interval = Duration::from_micros(16667); // Placeholder value, not used
+        let monitor_vblank_interval = Duration::from_micros(16667);
 
         #[cfg(not(target_os = "macos"))]
         let monitor_vblank_interval = {

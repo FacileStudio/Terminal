@@ -75,9 +75,9 @@ use crate::crosswords::style::{Style, StyleFlags, StyleId};
 use crate::crosswords::Mode;
 use crate::event::EventListener;
 use crate::grapheme_lut::{class_of, is_break_lut, start_state};
-use terminal_unicode::grapheme::GraphemeClass;
 use std::fmt::Write as _;
 use std::io;
+use terminal_unicode::grapheme::GraphemeClass;
 
 /// How much a streaming [`Crosswords::format_to`] buffers before writing
 /// to its sink: a few dozen rows of styled text, small enough to stay in
@@ -3719,7 +3719,10 @@ mod snapshot_tests {
 
         // On a styled, linked wide character.
         let mut a = T::new(10, 4);
-        a.feed("\x1b[?69h\x1b[1;5s\x1b[1;31m\x1b]8;;http://x\x1b\\abc\u{754C}\x1b7\x1b[2;10s".as_bytes());
+        a.feed(
+            "\x1b[?69h\x1b[1;5s\x1b[1;31m\x1b]8;;http://x\x1b\\abc\u{754C}\x1b7\x1b[2;10s"
+                .as_bytes(),
+        );
         let mut b = a.copy();
         assert_same(&a, &b);
         assert_eq!(cells(&a), cells(&b));
@@ -3841,7 +3844,9 @@ mod snapshot_tests {
         let mut a = T::new(40, 4);
         // Bracketed paste, app cursor keys, SGR mouse with drag tracking,
         // focus events, app keypad, insert mode, no autowrap, no 2027.
-        a.feed(b"\x1b[?2004h\x1b[?1h\x1b[?1002h\x1b[?1006h\x1b[?1004h\x1b=\x1b[4h\x1b[?7l\x1b[?2027l");
+        a.feed(
+            b"\x1b[?2004h\x1b[?1h\x1b[?1002h\x1b[?1006h\x1b[?1004h\x1b=\x1b[4h\x1b[?7l\x1b[?2027l",
+        );
         let b = a.copy();
         assert_same(&a, &b);
         for m in [
@@ -5669,7 +5674,10 @@ mod snapshot_tests {
         // aside).
         let mut a = T::new(40, 4);
         for i in 0..200 {
-            a.feed(format!("{i} \u{754c}\u{754c} \u{1f1fa}\u{1f1f8} e\u{301} \u{2764}\u{fe0f}\r\n").as_bytes());
+            a.feed(
+                format!("{i} \u{754c}\u{754c} \u{1f1fa}\u{1f1f8} e\u{301} \u{2764}\u{fe0f}\r\n")
+                    .as_bytes(),
+            );
         }
         let mut sink = Vec::new();
         a.term

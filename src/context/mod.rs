@@ -12,12 +12,17 @@ use crate::messenger::Messenger;
 use crate::performer::handler::Handler;
 use crate::performer::{self, Machine};
 use renderable::RenderableContent;
+use smallvec::{smallvec, SmallVec};
 use terminal_backend::config::layout::Margin;
 use terminal_backend::config::Shell;
 use terminal_backend::crosswords::pos::CursorState;
-use smallvec::{smallvec, SmallVec};
 
 use crate::layout::{BorderDirection, GridId, PanelImages, ResizeState};
+use std::error::Error;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Arc;
+use std::thread::JoinHandle;
+use std::time::Instant;
 use terminal_backend::crosswords::pos::{CharsetIndex, StandardCharset};
 use terminal_backend::crosswords::{Crosswords, MIN_COLUMNS, MIN_LINES};
 use terminal_backend::error::{RioError, RioErrorLevel, RioErrorType};
@@ -25,11 +30,6 @@ use terminal_backend::event::EventListener;
 use terminal_backend::event::WindowId;
 use terminal_backend::selection::SelectionRange;
 use terminal_backend::sugarloaf::{font::SugarloafFont, Rect, SugarloafErrors};
-use std::error::Error;
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::Arc;
-use std::thread::JoinHandle;
-use std::time::Instant;
 
 // Global atomic counter for generating unique route IDs
 static ROUTE_ID_COUNTER: AtomicUsize = AtomicUsize::new(1);
@@ -604,7 +604,9 @@ impl<T: EventListener + Clone + std::marker::Send + 'static> ContextManager<T> {
         context.exited = true;
         let left_vi_mode = {
             let mut terminal = context.terminal.lock();
-            let in_vi_mode = terminal.mode().contains(terminal_backend::crosswords::Mode::VI);
+            let in_vi_mode = terminal
+                .mode()
+                .contains(terminal_backend::crosswords::Mode::VI);
             if in_vi_mode {
                 terminal.toggle_vi_mode();
             }
@@ -1315,7 +1317,9 @@ impl<T: EventListener + Clone + std::marker::Send + 'static> ContextManager<T> {
     }
 
     #[inline]
-    pub fn get_current_grid_scaled_margin(&self) -> terminal_backend::config::layout::Margin {
+    pub fn get_current_grid_scaled_margin(
+        &self,
+    ) -> terminal_backend::config::layout::Margin {
         self.contexts[self.current_index].get_scaled_margin()
     }
 
@@ -1477,10 +1481,8 @@ impl<T: EventListener + Clone + std::marker::Send + 'static> ContextManager<T> {
 
             #[cfg(target_os = "windows")]
             {
-                // if let Ok(path) = teletypewriter::foreground_process_path() {
                 //     working_dir =
                 //         Some(path.to_string_lossy().to_string());
-                // }
                 working_dir = None;
             }
         }
@@ -1594,10 +1596,8 @@ impl<T: EventListener + Clone + std::marker::Send + 'static> ContextManager<T> {
 
             #[cfg(target_os = "windows")]
             {
-                // if let Ok(path) = teletypewriter::foreground_process_path() {
                 //     working_dir =
                 //         Some(path.to_string_lossy().to_string());
-                // }
                 working_dir = None;
             }
         }
@@ -1874,21 +1874,21 @@ pub mod test {
         assert_eq!(drain(&inputs[0]), none);
         assert_eq!(drain(&inputs[1]), none);
 
-        cm.set_window_focus(true); // tab 1 gains
+        cm.set_window_focus(true);
         assert_eq!(drain(&inputs[0]), none);
         assert_eq!(drain(&inputs[1]), gained);
 
-        cm.switch_to_prev(); // tab 1 loses, tab 0 gains
+        cm.switch_to_prev();
         assert_eq!(drain(&inputs[0]), gained);
         assert_eq!(drain(&inputs[1]), lost);
 
-        cm.set_window_focus(false); // tab 0 loses
-        cm.set_window_focus(false); // a repeat: nothing
-        cm.switch_to_next(); // unfocused window: nothing
+        cm.set_window_focus(false);
+        cm.set_window_focus(false);
+        cm.switch_to_next();
         assert_eq!(drain(&inputs[0]), lost);
         assert_eq!(drain(&inputs[1]), none);
 
-        cm.set_window_focus(true); // tab 1 gains
+        cm.set_window_focus(true);
         assert_eq!(drain(&inputs[0]), none);
         assert_eq!(drain(&inputs[1]), gained);
 
@@ -2584,7 +2584,7 @@ mod sugarloaf_free {
             cm.drag_border_to(x + 150.0, y),
             Some(DragStep {
                 direction: BorderDirection::Vertical,
-                visible: false,
+                visible: false
             })
         );
         let (l, _) = widths(&cm, 0);

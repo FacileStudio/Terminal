@@ -848,7 +848,7 @@ impl Parser {
         // owns its own accumulation buffer (`apc_state.buffer`) and parses
         // kitty-style headers from there. The parser keeps no APC state.
         match byte {
-            0x00..=0x06 | 0x08..=0x17 | 0x19 | 0x1C..=0x1F => (), // Ignore control bytes
+            0x00..=0x06 | 0x08..=0x17 | 0x19 | 0x1C..=0x1F => (),
             0x07 => {
                 // Bell-terminated APC.
                 performer.apc_end();
@@ -1898,15 +1898,15 @@ mod tests {
     #[test]
     fn scalar_and_simd_decode_agree() {
         let invalid_cases: &[&[u8]] = &[
-            b"\x80",                     // lone continuation (C1: keeps value)
-            b"\xBF",                     // lone continuation (non-C1: U+FFFD)
-            b"\xE2\x96",                 // truncated 3-byte sequence
-            b"\xF0\x9F\x92",             // truncated 4-byte sequence
-            b"\xC0\xAF",                 // overlong encoding
-            b"\xED\xA0\x80",             // UTF-16 surrogate
-            b"\xF5\x80\x80\x80",         // above U+10FFFF
-            b"a\xE2\x96b\x80c",          // interleaved with ASCII
-            "▀\u{45}\u{300}".as_bytes(), // valid multibyte control
+            b"\x80",
+            b"\xBF",
+            b"\xE2\x96",
+            b"\xF0\x9F\x92",
+            b"\xC0\xAF",
+            b"\xED\xA0\x80",
+            b"\xF5\x80\x80\x80",
+            b"a\xE2\x96b\x80c",
+            "▀\u{45}\u{300}".as_bytes(),
         ];
         for case in invalid_cases {
             for pad in [0usize, SIMD_DECODE_MIN + 4] {
@@ -1926,10 +1926,9 @@ mod tests {
     }
 
     const OSC_BYTES: &[u8] = &[
-        0x1B, 0x5D, // Begin OSC
-        b'2', b';', b'j', b'w', b'i', b'l', b'm', b'@', b'j', b'w', b'i', b'l', b'm',
-        b'-', b'd', b'e', b's', b'k', b':', b' ', b'~', b'/', b'c', b'o', b'd', b'e',
-        b'/', b'a', b'l', b'a', b'c', b'r', b'i', b't', b't', b'y', 0x07, // End OSC
+        0x1B, 0x5D, b'2', b';', b'j', b'w', b'i', b'l', b'm', b'@', b'j', b'w', b'i',
+        b'l', b'm', b'-', b'd', b'e', b's', b'k', b':', b' ', b'~', b'/', b'c', b'o',
+        b'd', b'e', b'/', b'a', b'l', b'a', b'c', b'r', b'i', b't', b't', b'y', 0x07,
     ];
 
     const ST_ESC_SEQUENCE: &[Sequence] = &[Sequence::Esc(vec![], false, 0x5C)];

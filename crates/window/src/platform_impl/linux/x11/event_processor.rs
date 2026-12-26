@@ -488,16 +488,11 @@ impl EventProcessor {
             // where `shift = mem::size_of::<c_short>() * 8`
             // Note that coordinates are in "desktop space", not "window space"
             // (in X11 parlance, they're root window coordinates)
-            // let packed_coordinates = xev.data.get_long(2);
-            // let shift = mem::size_of::<libc::c_short>() * 8;
-            // let x = packed_coordinates >> shift;
-            // let y = packed_coordinates & !(x << shift);
 
             // By our own state flow, `version` should never be `None` at this point.
             let version = self.dnd.version.unwrap_or(5);
 
             // Action is specified in versions 2 and up, though we don't need it anyway.
-            // let action = xev.data.get_long(4);
 
             let accepted = if let Some(ref type_list) = self.dnd.type_list {
                 type_list.contains(&atoms[TextUriList])
@@ -860,7 +855,6 @@ impl EventProcessor {
         // Window is mapped → flip the mapped bit and (re)evaluate
         // the per-window vsync timer. We DON'T touch the obscured
         // flag here — `update_refresh_loop` checks both, so a map
-        // while still obscured won't restart the timer (matches
         // zed's `is_mapped && !FullyObscured` semantics).
         self.with_window(window, |window| {
             window
@@ -1564,7 +1558,7 @@ impl EventProcessor {
                     device_id: mkdid(xev.deviceid as xinput::DeviceId),
                     phase,
                     location,
-                    force: None, // TODO
+                    force: None,
                     id,
                 }),
             };

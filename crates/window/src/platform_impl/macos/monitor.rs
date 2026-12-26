@@ -260,18 +260,15 @@ impl MonitorHandle {
     pub fn position(&self) -> PhysicalPosition<i32> {
         // This is already in screen coordinates. If we were using `NSScreen`,
         // then a conversion would've been needed:
-        // flip_window_screen_coordinates(self.ns_screen(mtm)?.frame())
         let bounds = unsafe { CGDisplayBounds(self.native_identifier()) };
         let position = LogicalPosition::new(bounds.origin.x, bounds.origin.y);
         position.to_physical(self.scale_factor())
     }
 
     pub fn scale_factor(&self) -> f64 {
-        run_on_main(|mtm| {
-            match self.ns_screen(mtm) {
-                Some(screen) => screen.backingScaleFactor() as f64,
-                None => 1.0, // default to 1.0 when we can't find the screen
-            }
+        run_on_main(|mtm| match self.ns_screen(mtm) {
+            Some(screen) => screen.backingScaleFactor() as f64,
+            None => 1.0,
         })
     }
 

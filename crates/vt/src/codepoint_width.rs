@@ -16,8 +16,8 @@
 //!
 //! [`Handler::input_codepoints`]: crate::performer::handler::Handler::input_codepoints
 
-use terminal_unicode::UnicodeWidthChar;
 use std::sync::OnceLock;
+use terminal_unicode::UnicodeWidthChar;
 
 const TABLE_LEN: usize = 0x2_0000;
 const SENTINEL_NONE: u8 = 0xFF;
@@ -98,8 +98,8 @@ mod tests {
 
     #[test]
     fn cjk_ideograph_is_wide() {
-        assert_eq!(codepoint_width(0x4E2D), Some(2)); // 中
-        assert_eq!(codepoint_width(0x65E5), Some(2)); // 日
+        assert_eq!(codepoint_width(0x4E2D), Some(2));
+        assert_eq!(codepoint_width(0x65E5), Some(2));
     }
 
     #[test]

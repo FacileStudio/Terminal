@@ -3,11 +3,11 @@ mod compute_tests;
 
 use crate::context::Context;
 use crate::mouse::Mouse;
+use rustc_hash::FxHashMap;
 use terminal_backend::config::layout::Margin;
 use terminal_backend::crosswords::grid::Dimensions;
 use terminal_backend::event::EventListener;
 use terminal_backend::sugarloaf::{layout::TextDimensions, Rect, Sugarloaf};
-use rustc_hash::FxHashMap;
 
 use taffy::{
     geometry, style_helpers::length, AvailableSpace, Display, NodeId, Style, TaffyError,
@@ -60,7 +60,10 @@ pub trait CellMetricsSource {
         font_size: f32,
         line_height: f32,
         scale: f32,
-    ) -> (TextDimensions, terminal_backend::sugarloaf::layout::CellMetrics);
+    ) -> (
+        TextDimensions,
+        terminal_backend::sugarloaf::layout::CellMetrics,
+    );
 }
 
 impl CellMetricsSource for Sugarloaf<'_> {
@@ -69,7 +72,10 @@ impl CellMetricsSource for Sugarloaf<'_> {
         font_size: f32,
         line_height: f32,
         scale: f32,
-    ) -> (TextDimensions, terminal_backend::sugarloaf::layout::CellMetrics) {
+    ) -> (
+        TextDimensions,
+        terminal_backend::sugarloaf::layout::CellMetrics,
+    ) {
         self.compute_cell_metrics(font_size, line_height, scale)
     }
 }
@@ -644,7 +650,7 @@ impl<T: terminal_backend::event::EventListener> ContextGrid<T> {
                     ));
                 }
             }
-            None // continue walking
+            None
         });
 
         separators
@@ -1021,7 +1027,7 @@ impl<T: terminal_backend::event::EventListener> ContextGrid<T> {
                             let _ =
                                 self.tree.insert_child_at_index(node, idx, grandchild);
                             collapsed = true;
-                            break; // Tree changed, restart
+                            break;
                         }
                     } else if grandchildren.is_empty() {
                         // Empty container — remove it
@@ -1280,7 +1286,7 @@ impl<T: terminal_backend::event::EventListener> ContextGrid<T> {
         let mut panels: Vec<(NodeId, f32, f32)> = self
             .inner
             .iter()
-            .map(|(&id, item)| (id, item.layout_rect[1], item.layout_rect[0])) // (id, y, x)
+            .map(|(&id, item)| (id, item.layout_rect[1], item.layout_rect[0]))
             .collect();
 
         // Sort by Y first (top to bottom), then X (left to right)

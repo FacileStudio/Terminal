@@ -34,14 +34,14 @@ pub(crate) fn show(notification: &Notification) {
     let _: Result<u32, _> = proxy.call(
         "Notify",
         &(
-            notification.app_name.as_deref().unwrap_or(""), // app_name
-            0u32,                                           // replaces_id
-            notification.icon.as_deref().unwrap_or(""),     // app_icon
-            notification.title.as_str(),                    // summary
-            body.as_ref(),                                  // body
-            &[] as &[&str],                                 // actions
-            &hints,                                         // hints
-            -1i32,                                          // expire_timeout
+            notification.app_name.as_deref().unwrap_or(""),
+            0u32,
+            notification.icon.as_deref().unwrap_or(""),
+            notification.title.as_str(),
+            body.as_ref(),
+            &[] as &[&str],
+            &hints,
+            -1i32,
         ),
     );
 }

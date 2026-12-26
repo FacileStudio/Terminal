@@ -98,7 +98,7 @@ extern "C" {
 pub struct DisplayLinkUserData {
     pub window_id: WindowId,
     pub dispatch_source: dispatch_source_t,
-    pub view_ptr: *mut std::ffi::c_void, // Pointer to the view for direct access
+    pub view_ptr: *mut std::ffi::c_void,
 }
 
 /// DisplayLink wrapper using GCD-based approach
@@ -326,7 +326,7 @@ unsafe extern "C" fn display_link_callback(
         dispatch_source_merge_data(user_data.dispatch_source, 1);
     }
 
-    0 // Success
+    0
 }
 
 /// Extension trait for WindowDelegate to support display link integration

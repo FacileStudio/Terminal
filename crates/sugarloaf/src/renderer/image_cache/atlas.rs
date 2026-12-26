@@ -7,15 +7,15 @@ pub struct AtlasAllocator {
     width: u16,
     height: u16,
     shelves: Vec<Shelf>,
-    waste_limit: f32, // Maximum acceptable waste ratio per shelf
+    waste_limit: f32,
 }
 
 #[derive(Debug, Clone)]
 struct Shelf {
-    x: u16,      // Current x position on this shelf
-    y: u16,      // Y position of this shelf
-    width: u16,  // Remaining width on this shelf
-    height: u16, // Height of this shelf
+    x: u16,
+    y: u16,
+    width: u16,
+    height: u16,
 }
 
 impl AtlasAllocator {
@@ -25,7 +25,7 @@ impl AtlasAllocator {
             width,
             height,
             shelves: Vec::new(),
-            waste_limit: 0.1, // Allow 10% waste per shelf
+            waste_limit: 0.1,
         }
     }
 
@@ -68,7 +68,7 @@ impl AtlasAllocator {
 
                 // Prefer shelves with less waste, but also prefer exact height matches
                 let score = if shelf.height == height {
-                    waste_ratio - 1.0 // Bonus for exact height match
+                    waste_ratio - 1.0
                 } else {
                     waste_ratio
                 };
@@ -213,7 +213,7 @@ mod tests {
 
         // Second allocation on same shelf
         let pos2 = atlas.allocate(10, 10);
-        assert_eq!(pos2, Some((11, 0))); // +1 for padding
+        assert_eq!(pos2, Some((11, 0)));
 
         // Third allocation should fit on same shelf
         let pos3 = atlas.allocate(10, 10);
@@ -228,8 +228,8 @@ mod tests {
         let pos1 = atlas.allocate(50, 10);
         assert_eq!(pos1, Some((0, 0)));
 
-        let pos2 = atlas.allocate(49, 10); // Should fit on same shelf (50 + 49 + 2 padding = 101 > 100)
-        assert_eq!(pos2, Some((0, 11))); // New shelf
+        let pos2 = atlas.allocate(49, 10);
+        assert_eq!(pos2, Some((0, 11)));
     }
 
     #[test]
@@ -267,7 +267,7 @@ mod tests {
         let mut atlas = AtlasAllocator::new(20, 20);
 
         // Fill the atlas
-        let pos1 = atlas.allocate(19, 19); // +1 padding = 20x20
+        let pos1 = atlas.allocate(19, 19);
         assert_eq!(pos1, Some((0, 0)));
 
         // Should fail - no space left
@@ -302,7 +302,7 @@ mod tests {
 
         atlas.allocate(50, 20);
         let stats = atlas.utilization();
-        assert_eq!(stats.used_area, 2100); // 100 * 21 (20 + 1 padding)
+        assert_eq!(stats.used_area, 2100);
         assert_eq!(stats.utilization_ratio, 0.21);
         assert_eq!(stats.num_shelves, 1);
     }

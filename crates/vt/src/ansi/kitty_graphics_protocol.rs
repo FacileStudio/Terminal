@@ -1,9 +1,11 @@
 use crate::simd_base64;
 use crate::time::{Duration, Instant};
 use log::debug;
-use terminal_graphics::{ColorType, GraphicData, GraphicId, ResizeCommand, ResizeParameter};
 use smallvec::SmallVec;
 use std::collections::HashMap;
+use terminal_graphics::{
+    ColorType, GraphicData, GraphicId, ResizeCommand, ResizeParameter,
+};
 
 /// Maximum width or height (per axis) we accept for a kitty-graphics
 /// image. Matches upstream kitty. Anything larger is a DoS
@@ -127,7 +129,7 @@ pub struct PlacementRequest {
     /// in the placement). Distinct from `virtual_placement` (which is
     /// the uppercase `U=1` flag). Currently informational only.
     pub unicode_placeholder: u32,
-    pub cursor_movement: u8, // 0 = move cursor to after image (default), 1 = don't move cursor
+    pub cursor_movement: u8,
     /// kitty `X=`/`Y=` pixel offset, supports sub-cell positioning.
     pub cell_x_offset: u32,
     pub cell_y_offset: u32,
@@ -161,10 +163,10 @@ enum Action {
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum Format {
-    Gray,      // 1 byte per pixel
-    GrayAlpha, // 2 bytes per pixel
-    Rgb24,     // 3 bytes per pixel
-    Rgba32,    // 4 bytes per pixel
+    Gray,
+    GrayAlpha,
+    Rgb24,
+    Rgba32,
     Png,
 }
 
@@ -591,7 +593,7 @@ pub fn parse(
                 return None;
             }
             stored_cmd.payload.extend_from_slice(&cmd.payload);
-            cmd = stored_cmd; // Use stored metadata
+            cmd = stored_cmd;
             debug!(
                 "Retrieved accumulated image key {}: total {} bytes",
                 image_key,
@@ -920,7 +922,7 @@ fn parse_control_data(cmd: &mut KittyGraphicsCommand, control_data: &str) {
                 // Placeholder
                 "u" => cmd.unicode_placeholder = value.parse().unwrap_or(0),
 
-                _ => {} // Ignore unknown keys
+                _ => {}
             }
         }
     }
@@ -1026,7 +1028,7 @@ fn decode_payload_base64(payload: &[u8]) -> Option<Vec<u8>> {
 /// protocol EINVAL/ENOENT/E2BIG message strings so the caller can
 /// surface them in a response.
 #[derive(Debug)]
-#[allow(dead_code)] // UnsupportedFormat/Medium are platform-gated
+#[allow(dead_code)]
 enum GraphicError {
     DimensionsTooLarge,
     DimensionsRequired,
@@ -2070,7 +2072,7 @@ fn create_graphic_data(cmd: &KittyGraphicsCommand) -> Result<GraphicData, Graphi
                 id: GraphicId::new(cmd.image_id as u64),
                 width: cmd.width as usize,
                 height: cmd.height as usize,
-                color_type: ColorType::Rgba, // Always RGBA after conversion
+                color_type: ColorType::Rgba,
                 pixels,
                 is_opaque,
                 resize,
@@ -2243,7 +2245,7 @@ mod tests {
 
     #[test]
     fn test_parse_with_unicode_placeholder() {
-        let result = parse_kitty_graphics_protocol("a=p,i=1,u=128512", ""); // 😀
+        let result = parse_kitty_graphics_protocol("a=p,i=1,u=128512", "");
         assert!(result.is_some());
 
         let response = result.unwrap();
@@ -2356,7 +2358,7 @@ mod tests {
     #[test]
     fn test_parse_invalid_action() {
         let result = parse_kitty_graphics_protocol("a=x", "");
-        assert!(result.is_some()); // Falls back to Transmit
+        assert!(result.is_some());
     }
 
     #[test]
@@ -2467,7 +2469,7 @@ mod tests {
         // Parsing an image as a single command or as several chunks must
         // produce the same decoded payload — decoding per chunk must not
         // introduce drift.
-        let single_pixel_b64 = "/wAA/w=="; // [0xFF, 0x00, 0x00, 0xFF]
+        let single_pixel_b64 = "/wAA/w==";
 
         let single =
             parse_kitty_graphics_protocol("a=t,f=32,s=1,v=1,i=301", single_pixel_b64)
@@ -2539,7 +2541,7 @@ mod tests {
         // Split the base64 text on a 4-char boundary so each chunk is
         // spec-compliant.
         assert!(encoded.len() >= 4, "test payload should be chunkable");
-        let split_at = (encoded.len() / 2) & !0x3; // nearest lower multiple of 4
+        let split_at = (encoded.len() / 2) & !0x3;
         let (first, second) = encoded.split_at(split_at);
 
         let mut state = KittyGraphicsState::default();
@@ -2874,7 +2876,7 @@ mod tests {
         let temp_path = std::env::temp_dir().join("test_kitty_image.rgba");
         let temp_path = temp_path.to_str().unwrap();
         let mut file = std::fs::File::create(temp_path).unwrap();
-        file.write_all(&[255, 0, 0, 255]).unwrap(); // 1x1 red pixel
+        file.write_all(&[255, 0, 0, 255]).unwrap();
         drop(file);
 
         // Encode the file path as base64 (as kitty does)
@@ -2897,7 +2899,7 @@ mod tests {
         let temp_path = std::env::temp_dir().join("tty-graphics-protocol-test.rgba");
         let temp_path = temp_path.to_str().unwrap();
         let mut file = std::fs::File::create(temp_path).unwrap();
-        file.write_all(&[255, 0, 0, 255]).unwrap(); // 1x1 red pixel
+        file.write_all(&[255, 0, 0, 255]).unwrap();
         drop(file);
 
         // Encode the file path as base64 (as kitty does)

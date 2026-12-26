@@ -42,7 +42,7 @@ extern_methods!(
             flags: NSEventModifierFlags,
             time: NSTimeInterval,
             window_num: NSInteger,
-            context: Option<&NSObject>, // NSGraphicsContext
+            context: Option<&NSObject>,
             subtype: NSEventSubtype,
             data1: NSInteger,
             data2: NSInteger,
@@ -247,14 +247,10 @@ unsafe impl Encode for NSEventPhase {
 }
 
 #[allow(dead_code)]
-#[repr(i16)] // short
+#[repr(i16)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum NSEventSubtype {
     // TODO: Not sure what these values are
-    // NSMouseEventSubtype           = NX_SUBTYPE_DEFAULT,
-    // NSTabletPointEventSubtype     = NX_SUBTYPE_TABLET_POINT,
-    // NSTabletProximityEventSubtype = NX_SUBTYPE_TABLET_PROXIMITY
-    // NSTouchEventSubtype           = NX_SUBTYPE_MOUSE_TOUCH,
     NSWindowExposedEventType = 0,
     NSApplicationActivatedEventType = 1,
     NSApplicationDeactivatedEventType = 2,
@@ -269,7 +265,7 @@ unsafe impl Encode for NSEventSubtype {
 
 #[allow(dead_code)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-#[repr(usize)] // NSUInteger
+#[repr(usize)]
 pub enum NSEventType {
     NSLeftMouseDown = 1,
     NSLeftMouseUp = 2,

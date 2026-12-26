@@ -42,9 +42,9 @@ fn scroll_up() {
     assert_eq!(grid.header(Line(6)).occ(), 1);
     assert_eq!(grid[Line(7)][Column(0)], 9);
     assert_eq!(grid.header(Line(7)).occ(), 1);
-    assert_eq!(grid[Line(8)][Column(0)], 0); // was 0.
+    assert_eq!(grid[Line(8)][Column(0)], 0);
     assert_eq!(grid.header(Line(8)).occ(), 0);
-    assert_eq!(grid[Line(9)][Column(0)], 0); // was 1.
+    assert_eq!(grid[Line(9)][Column(0)], 0);
     assert_eq!(grid.header(Line(9)).occ(), 0);
 }
 
@@ -58,9 +58,9 @@ fn scroll_down() {
 
     grid.scroll_down(&(Line(0)..Line(10)), 2);
 
-    assert_eq!(grid[Line(0)][Column(0)], 0); // was 8.
+    assert_eq!(grid[Line(0)][Column(0)], 0);
     assert_eq!(grid.header(Line(0)).occ(), 0);
-    assert_eq!(grid[Line(1)][Column(0)], 0); // was 9.
+    assert_eq!(grid[Line(1)][Column(0)], 0);
     assert_eq!(grid.header(Line(1)).occ(), 0);
     assert_eq!(grid[Line(2)][Column(0)], 0);
     assert_eq!(grid.header(Line(2)).occ(), 1);
@@ -90,9 +90,9 @@ fn scroll_down_with_history() {
 
     grid.scroll_down(&(Line(0)..Line(10)), 2);
 
-    assert_eq!(grid[Line(0)][Column(0)], 0); // was 8.
+    assert_eq!(grid[Line(0)][Column(0)], 0);
     assert_eq!(grid.header(Line(0)).occ(), 0);
-    assert_eq!(grid[Line(1)][Column(0)], 0); // was 9.
+    assert_eq!(grid[Line(1)][Column(0)], 0);
     assert_eq!(grid.header(Line(1)).occ(), 0);
     assert_eq!(grid[Line(2)][Column(0)], 0);
     assert_eq!(grid.header(Line(2)).occ(), 1);

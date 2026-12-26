@@ -2161,29 +2161,29 @@ fn get_termcap_capability(name: &str) -> Option<String> {
         // Terminal dimensions - from termcap: co#80:li#24
         "co" | "cols" => Some("80".to_string()),
         "li" | "lines" => Some("24".to_string()),
-        "it" => Some("8".to_string()), // Tab stops
+        "it" => Some("8".to_string()),
 
         // Boolean capabilities from terminfo
-        "OTbs" | "bs" => Some("".to_string()),  // Backspace overstrike
-        "am" => Some("".to_string()),    // Automatic margins
-        "bce" => Some("".to_string()),   // Background color erase
-        "km" => Some("".to_string()),    // Has meta key
-        "mir" => Some("".to_string()),   // Safe to move in insert mode
-        "msgr" => Some("".to_string()),  // Safe to move in standout mode
-        "xenl" | "xn" => Some("".to_string()), // Newline ignored after 80 cols
-        "AX" => Some("".to_string()),    // Default color pair is white on black
-        "XT" => Some("".to_string()),    // Supports title setting
-        "XF" => Some("".to_string()),    // Xterm focus events
-        "hs" => Some("".to_string()),    // Has status line
-        "ms" => Some("".to_string()),    // Safe to move in standout mode
-        "mi" => Some("".to_string()),    // Safe to move in insert mode
-        "mc5i" => Some("".to_string()),  // Printer won't echo on screen
-        "npc" => Some("".to_string()),   // No pad character
+        "OTbs" | "bs" => Some("".to_string()),
+        "am" => Some("".to_string()),
+        "bce" => Some("".to_string()),
+        "km" => Some("".to_string()),
+        "mir" => Some("".to_string()),
+        "msgr" => Some("".to_string()),
+        "xenl" | "xn" => Some("".to_string()),
+        "AX" => Some("".to_string()),
+        "XT" => Some("".to_string()),
+        "XF" => Some("".to_string()),
+        "hs" => Some("".to_string()),
+        "ms" => Some("".to_string()),
+        "mi" => Some("".to_string()),
+        "mc5i" => Some("".to_string()),
+        "npc" => Some("".to_string()),
 
         // Image protocol support
-        "sixel" => Some("".to_string()), // Sixel graphics support
-        "iterm2" => Some("".to_string()), // iTerm2 image protocol support
-        "TK" | "kitty" => Some("yes".to_string()), // Kitty graphics protocol support
+        "sixel" => Some("".to_string()),
+        "iterm2" => Some("".to_string()),
+        "TK" | "kitty" => Some("yes".to_string()),
 
         // Cursor movement - from terminfo
         "cup" | "cm" => Some("\\E[%i%p1%d;%p2%dH".to_string()),
@@ -3292,7 +3292,7 @@ mod tests {
         assert!(response.contains("436F="));
 
         // Test invalid capability — gets its own DCS 0+r response with hex name
-        let response = process_xtgettcap_request(b"5858"); // "XX"
+        let response = process_xtgettcap_request(b"5858");
         assert_eq!(response, "\x1bP0+r5858\x1b\\");
 
         // Test invalid hex — skipped, empty response
@@ -3303,19 +3303,19 @@ mod tests {
     #[test]
     fn test_single_capability_requests() {
         // Test terminal name
-        let response = process_xtgettcap_request(b"544E"); // "TN"
+        let response = process_xtgettcap_request(b"544E");
         assert_eq!(response, "\x1bP1+r544E=72696F\x1b\\");
 
         // Test colors capability
-        let response = process_xtgettcap_request(b"436F"); // "Co"
+        let response = process_xtgettcap_request(b"436F");
         assert_eq!(response, "\x1bP1+r436F=323536\x1b\\");
 
         // Test RGB capability
-        let response = process_xtgettcap_request(b"524742"); // "RGB"
+        let response = process_xtgettcap_request(b"524742");
         assert_eq!(response, "\x1bP1+r524742=382F382F38\x1b\\");
 
         // Test invalid capability — returns 0+r with hex-encoded name
-        let response = process_xtgettcap_request(b"5858"); // "XX"
+        let response = process_xtgettcap_request(b"5858");
         assert_eq!(response, "\x1bP0+r5858\x1b\\");
     }
 
@@ -3351,11 +3351,11 @@ mod tests {
     fn test_xtgettcap_value_decoding() {
         // Values with \E should be decoded to ESC (0x1b) before hex-encoding
         // "PS" (paste start) = \E[200~ should become 1B5B3230307E
-        let response = process_xtgettcap_request(b"5053"); // "PS"
+        let response = process_xtgettcap_request(b"5053");
         assert_eq!(response, "\x1bP1+r5053=1B5B3230307E\x1b\\");
 
         // "PE" (paste end) = \E[201~ should become 1B5B3230317E
-        let response = process_xtgettcap_request(b"5045"); // "PE"
+        let response = process_xtgettcap_request(b"5045");
         assert_eq!(response, "\x1bP1+r5045=1B5B3230317E\x1b\\");
     }
 
@@ -3739,7 +3739,7 @@ mod tests {
         let control_data = parts.next().unwrap();
         let payload_data = parts.next().unwrap();
 
-        let control = &control_data[1..]; // Skip 'G'
+        let control = &control_data[1..];
         assert_eq!(control, b"a=T,f=24,s=10,v=10");
         assert_eq!(payload_data, b"AQIDBA==");
         assert_ne!(

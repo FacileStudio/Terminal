@@ -157,9 +157,7 @@ impl Held {
             Reason::BracketedLines => {
                 "Line breaks are confirmed even in bracketed pastes (paste-bracketed-safe)."
             }
-            Reason::BracketEnd => {
-                "It could end the paste early and let the rest run as typed."
-            }
+            Reason::BracketEnd => "It could end the paste early and let the rest run as typed.",
         }
     }
 

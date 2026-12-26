@@ -117,13 +117,13 @@ unsafe impl Send for UnownedWindow {}
 unsafe impl Sync for UnownedWindow {}
 
 pub struct UnownedWindow {
-    pub(crate) xconn: Arc<XConnection>, // never changes
-    xwindow: xproto::Window,            // never changes
+    pub(crate) xconn: Arc<XConnection>,
+    xwindow: xproto::Window,
     #[allow(dead_code)]
-    visual: u32, // never changes
-    root: xproto::Window,               // never changes
+    visual: u32,
+    root: xproto::Window,
     #[allow(dead_code)]
-    screen_id: i32, // never changes
+    screen_id: i32,
     selected_cursor: Mutex<SelectedCursor>,
     cursor_grabbed_mode: Mutex<CursorGrabMode>,
     #[allow(clippy::mutex_atomic)]
@@ -418,7 +418,7 @@ impl UnownedWindow {
             // Enable drag and drop (TODO: extend API to make this toggleable)
             {
                 let dnd_aware_atom = atoms[XdndAware];
-                let version = &[5u32]; // Latest version; hasn't changed since 2002
+                let version = &[5u32];
                 leap!(xconn.change_property(
                     window.xwindow,
                     dnd_aware_atom,
@@ -1700,16 +1700,16 @@ impl UnownedWindow {
                     xproto::GrabStatus::SUCCESS => Ok(()),
                     xproto::GrabStatus::ALREADY_GRABBED => {
                         Err("Cursor could not be confined: already confined by another client")
-                    },
+                    }
                     xproto::GrabStatus::INVALID_TIME => {
                         Err("Cursor could not be confined: invalid time")
-                    },
+                    }
                     xproto::GrabStatus::NOT_VIEWABLE => {
                         Err("Cursor could not be confined: confine location not viewable")
-                    },
+                    }
                     xproto::GrabStatus::FROZEN => {
                         Err("Cursor could not be confined: frozen by another client")
-                    },
+                    }
                     _ => unreachable!(),
                 }
                 .map_err(|err| ExternalError::Os(os_error!(OsError::Misc(err))))
@@ -1881,7 +1881,7 @@ impl UnownedWindow {
                     (window.x + xinput_fp1616_to_float(pointer.win_x) as i32) as u32,
                     (window.y + xinput_fp1616_to_float(pointer.win_y) as i32) as u32,
                     action.try_into().unwrap(),
-                    1, // Button 1
+                    1,
                     1,
                 ],
             )

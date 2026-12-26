@@ -80,7 +80,7 @@ extern "C" fn control_flow_end_handler(
                         .cleared(panic_info);
                     // trace!("Completed `CFRunLoopBeforeWaiting`");
                 }
-                kCFRunLoopExit => (), // unimplemented!(), // not expected to ever happen
+                kCFRunLoopExit => (),
                 _ => unreachable!(),
             }
         });
@@ -110,8 +110,8 @@ impl RunLoop {
             CFRunLoopObserverCreate(
                 ptr::null_mut(),
                 flags,
-                ffi::TRUE, // Indicates we want this to run repeatedly
-                priority,  // The lower the value, the sooner this will run
+                ffi::TRUE,
+                priority,
                 handler,
                 context,
             )

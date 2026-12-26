@@ -83,14 +83,14 @@ pub fn draw(cp: u32, canvas: &mut Canvas) -> bool {
     let bits = (cp & 0xFF) as u8;
     // (bit mask, column index, row index) for each of the 8 dots.
     let dots = [
-        (0x01u8, 0usize, 0usize), // dot 1: top-left
-        (0x02, 0, 1),             // dot 2: upper-left
-        (0x04, 0, 2),             // dot 3: lower-left
-        (0x40, 0, 3),             // dot 7: bottom-left
-        (0x08, 1, 0),             // dot 4: top-right
-        (0x10, 1, 1),             // dot 5: upper-right
-        (0x20, 1, 2),             // dot 6: lower-right
-        (0x80, 1, 3),             // dot 8: bottom-right
+        (0x01u8, 0usize, 0usize),
+        (0x02, 0, 1),
+        (0x04, 0, 2),
+        (0x40, 0, 3),
+        (0x08, 1, 0),
+        (0x10, 1, 1),
+        (0x20, 1, 2),
+        (0x80, 1, 3),
     ];
     for (mask, col, row) in dots {
         if bits & mask != 0 {

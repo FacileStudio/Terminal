@@ -176,7 +176,7 @@ pub fn scancode_to_physicalkey(scancode: u32) -> PhysicalKey {
         129 => KeyCode::Again,
         130 => KeyCode::Props,
         131 => KeyCode::Undo,
-        132 => KeyCode::Select, // FRONT
+        132 => KeyCode::Select,
         133 => KeyCode::Copy,
         134 => KeyCode::Open,
         135 => KeyCode::Paste,
@@ -184,11 +184,11 @@ pub fn scancode_to_physicalkey(scancode: u32) -> PhysicalKey {
         137 => KeyCode::Cut,
         138 => KeyCode::Help,
         // 139 => KeyCode::MENU,
-        140 => KeyCode::LaunchApp2, // CALC
+        140 => KeyCode::LaunchApp2,
         // 141 => KeyCode::SETUP,
         // 142 => KeyCode::SLEEP,
         143 => KeyCode::WakeUp,
-        144 => KeyCode::LaunchApp1, // FILE
+        144 => KeyCode::LaunchApp1,
         // 145 => KeyCode::SENDFILE,
         // 146 => KeyCode::DELETEFILE,
         // 147 => KeyCode::XFER,
@@ -205,7 +205,7 @@ pub fn scancode_to_physicalkey(scancode: u32) -> PhysicalKey {
         158 => KeyCode::BrowserBack,
         159 => KeyCode::BrowserForward,
         // 160 => KeyCode::CLOSECD,
-        161 => KeyCode::Eject, // EJECTCD
+        161 => KeyCode::Eject,
         // 162 => KeyCode::EJECTCLOSECD,
         163 => KeyCode::MediaTrackNext,
         164 => KeyCode::MediaPlayPause,
@@ -215,7 +215,7 @@ pub fn scancode_to_physicalkey(scancode: u32) -> PhysicalKey {
         // 168 => KeyCode::REWIND,
         // 169 => KeyCode::PHONE,
         // 170 => KeyCode::ISO,
-        171 => KeyCode::MediaSelect, // CONFIG
+        171 => KeyCode::MediaSelect,
         172 => KeyCode::BrowserHome,
         173 => KeyCode::BrowserRefresh,
         // 174 => KeyCode::EXIT,
@@ -795,7 +795,7 @@ pub fn keysym_to_key(keysym: u32) -> Key {
         // XF86_Launch0..XF86_LaunchF
 
         // XF86_ApplicationLeft..XF86_CD
-        keysyms::XF86_Calculater => NamedKey::LaunchApplication2, // Nice typo, libxkbcommon :)
+        keysyms::XF86_Calculater => NamedKey::LaunchApplication2,
         // XF86_Clear
         keysyms::XF86_Close => NamedKey::Close,
         keysyms::XF86_Copy => NamedKey::Copy,

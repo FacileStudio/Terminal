@@ -28,7 +28,6 @@ use std::sync::Arc;
 // 0 = Codepoint (text cell, use style_id below)
 // 1 = BgPalette (bg-only cell, palette index in 32..39)
 // 2 = BgRgb (bg-only cell, RGB packed in 32..55)
-// 3 = reserved
 // bits 32..47 (16): style_id (when tag == Codepoint)
 // bg palette idx in low 8 (when tag == BgPalette)
 // bg RGB.r:g in low 16 (when tag == BgRgb)
@@ -48,7 +47,7 @@ const WIDE_SHIFT: u64 = 21;
 const WIDE_MASK: u64 = 0b11 << WIDE_SHIFT;
 
 const CELL_FLAGS_SHIFT: u64 = 23;
-const CELL_FLAGS_MASK: u64 = 0x7F << CELL_FLAGS_SHIFT; // 7 bits incl WRAPLINE
+const CELL_FLAGS_MASK: u64 = 0x7F << CELL_FLAGS_SHIFT;
 
 const CONTENT_TAG_SHIFT: u64 = 30;
 

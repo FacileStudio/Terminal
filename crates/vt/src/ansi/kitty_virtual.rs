@@ -390,16 +390,10 @@ pub fn decode_placeholder(s: &str) -> Option<(u32, u32, Option<u8>)> {
     let col = chars.next().and_then(diacritic_to_index)?;
 
     // 3rd diacritic (optional): high 8 bits of image_id
-    let high =
-        chars.next().and_then(|c| {
-            diacritic_to_index(c).and_then(|idx| {
-                if idx <= 255 {
-                    Some(idx as u8)
-                } else {
-                    None
-                }
-            })
-        });
+    let high = chars.next().and_then(|c| {
+        diacritic_to_index(c)
+            .and_then(|idx| if idx <= 255 { Some(idx as u8) } else { None })
+    });
 
     Some((row, col, high))
 }
@@ -768,11 +762,11 @@ mod tests {
         // Encode row=0, col=0
         let s = encode_placeholder(0, 0, None);
         assert!(s.starts_with('\u{10EEEE}'));
-        assert_eq!(s.chars().count(), 3); // placeholder + 2 diacritics
+        assert_eq!(s.chars().count(), 3);
 
         // With high byte
         let s = encode_placeholder(0, 0, Some(1));
-        assert_eq!(s.chars().count(), 4); // placeholder + 3 diacritics
+        assert_eq!(s.chars().count(), 4);
     }
 
     #[test]
@@ -794,7 +788,7 @@ mod tests {
     fn from_cell_indexed_fg_two_diacritics() {
         // kitten icat with palette IDs ≤ 255: image_id_low = palette
         // index, no high byte, no placement_id.
-        let combining = [DIACRITICS[3], DIACRITICS[7]]; // row=3, col=7
+        let combining = [DIACRITICS[3], DIACRITICS[7]];
         let p = IncompletePlacement::from_cell(AnsiColor::Indexed(42), None, &combining);
         assert_eq!(p.image_id_low, 42);
         assert_eq!(p.image_id_high, None);
@@ -948,7 +942,7 @@ mod tests {
     fn can_append_inherits_image_id_high() {
         let mut a = p(Some(0), Some(0));
         a.image_id_high = Some(5);
-        let b = p(Some(0), Some(1)); // image_id_high = None
+        let b = p(Some(0), Some(1));
         assert!(a.can_append(&b));
     }
 
@@ -1128,12 +1122,12 @@ mod tests {
             10.0,
             0.0,
             0.0,
-            0, // screen_line: top of viewport
-            0, // start_screen_col: leftmost
+            0,
+            0,
         )
         .expect("visible");
         approx(g.x, 0.0);
-        approx(g.y, 0.0); // rendered at top of viewport, not at row*cell
+        approx(g.y, 0.0);
         approx(g.width, 100.0);
         approx(g.height, 10.0);
         // Source rect still picks the row-2 slice of the image.
@@ -1363,7 +1357,7 @@ mod tests {
         let mut run = IncompletePlacement::from_cell(
             AnsiColor::Indexed(7),
             None,
-            &[DIACRITICS[0], DIACRITICS[0]], // row=0, col=0
+            &[DIACRITICS[0], DIACRITICS[0]],
         );
         for _ in 0..2 {
             let next = IncompletePlacement::from_cell(AnsiColor::Indexed(7), None, &[]);

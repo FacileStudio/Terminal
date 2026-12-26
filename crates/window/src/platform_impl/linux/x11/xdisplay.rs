@@ -344,7 +344,7 @@ pub enum XNotSupported {
     LibraryOpenError(ffi::OpenError),
 
     /// Connecting to the X server with `XOpenDisplay` failed.
-    XOpenDisplayFailed, // TODO: add better message.
+    XOpenDisplayFailed,
 
     /// We encountered an error while converting the connection to XCB.
     XcbConversionError(Arc<dyn Error + Send + Sync + 'static>),

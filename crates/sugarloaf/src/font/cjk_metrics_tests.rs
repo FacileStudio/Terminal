@@ -43,7 +43,7 @@ mod tests {
             Self {
                 name: "Noto Sans CJK",
                 face: FaceMetrics {
-                    cell_width: 19.2, // Double width for CJK
+                    cell_width: 19.2,
                     ascent: 13.8,
                     descent: 3.2,
                     line_gap: 1.2,
@@ -119,7 +119,7 @@ mod tests {
             Self {
                 name: "Noto Color Emoji",
                 face: FaceMetrics {
-                    cell_width: 20.0, // Emoji are typically double-width
+                    cell_width: 20.0,
                     ascent: 14.0,
                     descent: 3.5,
                     line_gap: 1.0,
@@ -429,7 +429,7 @@ mod tests {
             for (j, secondary_font) in fonts.iter().enumerate() {
                 if i == j {
                     continue;
-                } // Skip self
+                }
 
                 let secondary_metrics = Metrics::calc_with_primary_cell_dimensions(
                     secondary_font.face,
@@ -488,17 +488,17 @@ mod tests {
 
         // CJK font (fallback font that was causing issues)
         let cjk_font = FaceMetrics {
-            cell_width: 18.0, // Double width
-            ascent: 14.0,     // Taller ascent
-            descent: 4.0,     // Deeper descent
-            line_gap: 2.0,    // More line spacing
+            cell_width: 18.0,
+            ascent: 14.0,
+            descent: 4.0,
+            line_gap: 2.0,
             underline_position: Some(-1.5),
             underline_thickness: Some(1.2),
             strikethrough_position: Some(7.0),
             strikethrough_thickness: Some(1.2),
             cap_height: Some(10.5),
             ex_height: Some(7.0),
-            ic_width: Some(36.0), // Measured CJK character width
+            ic_width: Some(36.0),
         };
 
         // Calculate metrics using the consistent approach (the fix)
@@ -509,8 +509,7 @@ mod tests {
         // CRITICAL: Both fonts must have identical cell dimensions
         // This is what fixes the scrolling issue
         assert_eq!(
-            cjk_metrics.cell_height,
-            latin_metrics.cell_height,
+            cjk_metrics.cell_height, latin_metrics.cell_height,
             "CJK and Latin fonts must have identical cell heights to prevent scrolling issues"
         );
 
@@ -520,8 +519,7 @@ mod tests {
         );
 
         assert_eq!(
-            cjk_metrics.cell_baseline,
-            latin_metrics.cell_baseline,
+            cjk_metrics.cell_baseline, latin_metrics.cell_baseline,
             "CJK and Latin fonts must have identical baselines to prevent text misalignment"
         );
 
@@ -533,8 +531,7 @@ mod tests {
         let actual_scroll_distance = lines_to_scroll * cjk_metrics.cell_height;
 
         assert_eq!(
-            expected_scroll_distance,
-            actual_scroll_distance,
+            expected_scroll_distance, actual_scroll_distance,
             "Scroll distance calculation must be consistent between Latin and CJK content"
         );
     }
@@ -581,9 +578,9 @@ mod tests {
         // The issue was that terminal would calculate scroll based on Latin line height
         // but actual content would have different height due to CJK metrics
 
-        let terminal_rows = 24; // Typical terminal height
-        let content_lines = 30; // More lines than can fit on screen
-        let lines_to_scroll = content_lines - terminal_rows; // 6 lines need to scroll
+        let terminal_rows = 24;
+        let content_lines = 30;
+        let lines_to_scroll = content_lines - terminal_rows;
 
         // Before fix: these would be different, causing wrong scroll position
         let latin_based_scroll = lines_to_scroll * primary_metrics.cell_height;
@@ -716,7 +713,7 @@ mod tests {
             strikethrough_thickness: Some(1.0),
             cap_height: Some(8.5),
             ex_height: Some(5.5),
-            ic_width: Some(18.0), // Measured CJK width in Latin font
+            ic_width: Some(18.0),
         };
 
         let cjk_font = FaceMetrics {
@@ -730,7 +727,7 @@ mod tests {
             strikethrough_thickness: Some(1.2),
             cap_height: Some(10.5),
             ex_height: Some(7.0),
-            ic_width: Some(36.0), // Measured CJK width in CJK font
+            ic_width: Some(36.0),
         };
 
         // Calculate font size adjustment
@@ -866,8 +863,8 @@ mod tests {
 
         // Simulate a line with mixed content: "Hello 世界 World"
         // Each character should occupy the same cell height regardless of font
-        let mixed_line_height = latin_metrics.cell_height; // Latin chars
-        let cjk_line_height = cjk_metrics.cell_height; // CJK chars
+        let mixed_line_height = latin_metrics.cell_height;
+        let cjk_line_height = cjk_metrics.cell_height;
 
         assert_eq!(
             mixed_line_height, cjk_line_height,

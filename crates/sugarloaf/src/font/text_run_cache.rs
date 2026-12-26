@@ -86,10 +86,8 @@ impl TextRunCache {
             // SAFETY: MaybeUninit doesn't require initialization
             buckets: unsafe {
                 Box::new(
-                    MaybeUninit::<
-                        [[MaybeUninit<Entry>; BUCKET_SIZE]; NUM_BUCKETS],
-                    >::uninit()
-                    .assume_init(),
+                    MaybeUninit::<[[MaybeUninit<Entry>; BUCKET_SIZE]; NUM_BUCKETS]>::uninit()
+                        .assume_init(),
                 )
             },
             lengths: [0; NUM_BUCKETS],

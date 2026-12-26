@@ -183,7 +183,6 @@ impl Application {
         window_id: WindowId,
         action: Action,
     ) {
-        // let cursor_position = self.cursor_position;
         let window = self.windows.get_mut(&window_id).unwrap();
         info!("Executing action: {action:?}");
         match action {
@@ -738,8 +737,8 @@ impl WindowState {
         event_loop: &ActiveEventLoop,
         custom_cursors: &[CustomCursor],
     ) {
-        use terminal_window::platform::web::CustomCursorExtWebSys;
         use std::time::Duration;
+        use terminal_window::platform::web::CustomCursorExtWebSys;
 
         let cursors = vec![
             custom_cursors[0].clone(),

@@ -1210,8 +1210,8 @@ mod image_overlay_tests {
 
     #[test]
     fn alpha_blends_over_background() {
-        let mut buf = vec![0x0000_00ff_u32; 1]; // blue background
-                                                // Single half-transparent red pixel.
+        let mut buf = vec![0x0000_00ff_u32; 1];
+        // Single half-transparent red pixel.
         let image = vec![255, 0, 0, 128];
         draw_image_overlay(&mut buf, 1, 1, &overlay(0.0, 0.0, 1.0, 1.0), 1, 1, &image);
 
@@ -1238,7 +1238,7 @@ mod image_overlay_tests {
     #[test]
     fn fully_transparent_pixels_leave_dst_untouched() {
         let mut buf = vec![0x0012_3456_u32; 4];
-        let image = vec![0u8; 2 * 2 * 4]; // all alpha 0
+        let image = vec![0u8; 2 * 2 * 4];
         draw_image_overlay(&mut buf, 2, 2, &overlay(0.0, 0.0, 2.0, 2.0), 2, 2, &image);
         assert!(buf.iter().all(|&px| px == 0x0012_3456));
     }

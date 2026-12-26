@@ -37,12 +37,12 @@ mod tests {
         assert!(in_registration_block(0x10_0000));
         assert!(in_registration_block(0x10_03FF));
         assert!(!in_registration_block(0x10_0400));
-        assert!(!in_registration_block(0x10_FFFD)); // rest of PUA-B
-        assert!(!in_registration_block(0xE0A0)); // Nerd Fonts git branch
-        assert!(!in_registration_block(0xF8FF)); // end of basic PUA
-        assert!(!in_registration_block(0xF_0000)); // PUA-A
-        assert!(!in_registration_block(0x61)); // 'a'
-        assert!(!in_registration_block(0x1F600)); // emoji
+        assert!(!in_registration_block(0x10_FFFD));
+        assert!(!in_registration_block(0xE0A0));
+        assert!(!in_registration_block(0xF8FF));
+        assert!(!in_registration_block(0xF_0000));
+        assert!(!in_registration_block(0x61));
+        assert!(!in_registration_block(0x1F600));
         assert_eq!(GLOSSARY_CAPACITY, 1024);
     }
 }

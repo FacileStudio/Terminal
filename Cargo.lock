@@ -4462,6 +4462,7 @@ dependencies = [
  "base64",
  "dirs",
  "log",
+ "onig",
  "serde",
  "sugarloaf",
  "terminal-graphics",

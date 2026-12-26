@@ -17,9 +17,9 @@ mod layout;
 mod logger;
 mod messenger;
 mod mouse;
-#[cfg(windows)]
-mod panic;
 mod platform;
+#[cfg(unix)]
+mod quake_ipc;
 mod renderer;
 mod router;
 mod scheduler;
@@ -29,11 +29,11 @@ mod watcher;
 
 use clap::Parser;
 use log::LevelFilter;
+use std::path::PathBuf;
+use std::str::FromStr;
 use terminal_backend::config::config_dir_path;
 use terminal_backend::event::EventPayload;
 use terminal_backend::{ansi, crosswords, event, performer, selection};
-use std::path::PathBuf;
-use std::str::FromStr;
 
 #[cfg(windows)]
 use windows_sys::Win32::System::Console::{
@@ -137,10 +137,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Load command line options.
     let args = cli::Cli::parse();
 
-    let write_config_path = args.window_options.terminal_options.write_config.clone();
-    if let Some(config_path) = write_config_path {
+    if let Some(config_path) = args.window_options.terminal_options.write_config {
         let _ = setup_logs_by_filter_level("TRACE", false);
         terminal_backend::config::create_config_file(config_path);
+        return Ok(());
+    }
+
+    #[cfg(unix)]
+    if args.window_options.terminal_options.quake && quake_ipc::try_toggle_existing() {
         return Ok(());
     }
 
@@ -163,17 +167,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     setup_environment_variables(&config);
 
     let window_event_loop =
-        terminal_window::event_loop::EventLoop::<EventPayload>::with_user_event().build()?;
-
-    let app_id = args.window_options.terminal_options.app_id;
+        terminal_window::event_loop::EventLoop::<EventPayload>::with_user_event()
+            .build()?;
 
     let mut application = crate::application::Application::new(
         config,
         config_error,
         &window_event_loop,
-        app_id,
+        args.window_options.terminal_options.app_id,
         overrides,
     );
+    application.start_quake = args.window_options.terminal_options.quake;
     let _ = application.run(window_event_loop);
 
     #[cfg(windows)]

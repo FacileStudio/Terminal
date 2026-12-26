@@ -1,6 +1,6 @@
 use crate::event::Msg;
-use terminal_backend::event::WindowSize;
 use std::borrow::Cow;
+use terminal_backend::event::WindowSize;
 
 pub struct Messenger {
     pub channel: corcovado::channel::Sender<Msg>,
@@ -14,7 +14,6 @@ impl Messenger {
     #[inline]
     pub fn send_write<B: Into<Cow<'static, [u8]>>>(&self, bytes: B) {
         let bytes = bytes.into();
-        // terminal hangs if we send 0 bytes through.
         if bytes.is_empty() {
             return;
         }

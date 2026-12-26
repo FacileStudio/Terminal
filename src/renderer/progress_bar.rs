@@ -64,7 +64,13 @@ impl ProgressBar {
         (0.0, win_w * pct)
     }
 
-    pub fn render(&mut self, sugarloaf: &mut Sugarloaf, width: f32, scale: f32, colors: &Colors) {
+    pub fn render(
+        &mut self,
+        sugarloaf: &mut Sugarloaf,
+        width: f32,
+        scale: f32,
+        colors: &Colors,
+    ) {
         let Some(report) = self.active_report() else {
             self.report = None;
             return;

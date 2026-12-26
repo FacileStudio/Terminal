@@ -59,15 +59,9 @@ impl XConnection {
         //
         // Blackbox 0.70 also incorrectly reports not supporting this, though that appears to be
         // fixed in 0.72.
-        // if !supported_hints.contains(&check_atom) {
-        // return None;
-        // }
 
         // IceWM (1.3.x and earlier) doesn't report supporting _NET_WM_NAME, but will nonetheless
         // provide us with a value for it. Note that the unofficial 1.4 fork of IceWM works fine.
-        // if !supported_hints.contains(&wm_name_atom) {
-        // return None;
-        // }
 
         // Of the WMs tested, only xmonad and dwm fail to provide a WM name.
 

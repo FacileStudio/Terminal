@@ -138,13 +138,7 @@ pub fn discover_fallback(
         // may rank a non-covering font ahead of a covering one if
         // family/style match strongly enough.
         let mut result: fc::FcResult = 0;
-        let font_set = fc::FcFontSort(
-            cfg,
-            pattern,
-            1, // trim: drop fonts whose charset is fully covered by an earlier match
-            ptr::null_mut(),
-            &mut result,
-        );
+        let font_set = fc::FcFontSort(cfg, pattern, 1, ptr::null_mut(), &mut result);
 
         let answer = if !font_set.is_null() && result == fc::FcResultMatch {
             let set = &*font_set;

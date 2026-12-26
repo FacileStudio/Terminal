@@ -1,11 +1,11 @@
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
 use terminal_backend::config::hints::Hint;
 use terminal_backend::crosswords::grid::Dimensions;
 use terminal_backend::crosswords::pos::{Column, Line, Pos};
 use terminal_backend::crosswords::square::Wide;
 use terminal_backend::crosswords::Crosswords;
 use terminal_backend::event::EventListener;
-use std::path::{Path, PathBuf};
-use std::rc::Rc;
 
 /// State for hint selection mode
 pub struct HintState {
@@ -803,10 +803,10 @@ mod tests {
         // Input "a" - should show labels that start with "a"
         state.keys = vec!['a'];
         let visible = state.visible_labels();
-        assert_eq!(visible.len(), 3); // "a", "ab", "ac"
-        assert_eq!(visible[0].1, Vec::<char>::new()); // "a" with "a" removed = []
-        assert_eq!(visible[1].1, vec!['b']); // "ab" with "a" removed = ['b']
-        assert_eq!(visible[2].1, vec!['c']); // "ac" with "a" removed = ['c']
+        assert_eq!(visible.len(), 3);
+        assert_eq!(visible[0].1, Vec::<char>::new());
+        assert_eq!(visible[1].1, vec!['b']);
+        assert_eq!(visible[2].1, vec!['c']);
     }
 
     #[test]
@@ -815,12 +815,12 @@ mod tests {
 
         // Simulate having some labels
         state.labels = vec![
-            vec!['j'], // index 0
-            vec!['f'], // index 1
-            vec!['k'], // index 2
-            vec!['d'], // index 3
-            vec!['l'], // index 4
-            vec!['s'], // index 5
+            vec!['j'],
+            vec!['f'],
+            vec!['k'],
+            vec!['d'],
+            vec!['l'],
+            vec!['s'],
         ];
 
         // Simulate having matches (we'll use dummy matches)
@@ -1006,15 +1006,20 @@ mod tests {
         // unsafe in Rust 2024; terminal-backend uses an earlier edition so it's
         // permitted here. If rio moves to 2024 this test needs adjustment.
         unsafe {
-            std::env::set_var("TERMINAL_TEST_PATH_VAR", tmp.to_string_lossy().to_string());
+            std::env::set_var(
+                "TERMINAL_TEST_PATH_VAR",
+                tmp.to_string_lossy().to_string(),
+            );
         }
 
         let file = tmp.join("rio-test-env-var.txt");
         std::fs::write(&file, "hi").unwrap();
 
-        let resolved =
-            resolve_path_for_opening("$TERMINAL_TEST_PATH_VAR/rio-test-env-var.txt", None)
-                .unwrap();
+        let resolved = resolve_path_for_opening(
+            "$TERMINAL_TEST_PATH_VAR/rio-test-env-var.txt",
+            None,
+        )
+        .unwrap();
         assert!(resolved.exists());
 
         let _ = std::fs::remove_file(&file);

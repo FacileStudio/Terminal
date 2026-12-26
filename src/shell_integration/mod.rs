@@ -637,14 +637,14 @@ mod test {
     #[cfg(unix)]
     #[test]
     fn zsh_integration_reports_finished_commands_through_the_parser() {
-        use terminal_backend::ansi::CursorShape;
-        use terminal_backend::crosswords::{Crosswords, CrosswordsSize};
-        use terminal_backend::event::{EventListener, RioEvent, WindowId};
-        use terminal_backend::performer::handler::Processor;
         use std::cell::RefCell;
         use std::io::{Read as _, Write as _};
         use std::rc::Rc;
         use std::time::{Duration, Instant};
+        use terminal_backend::ansi::CursorShape;
+        use terminal_backend::crosswords::{Crosswords, CrosswordsSize};
+        use terminal_backend::event::{EventListener, RioEvent, WindowId};
+        use terminal_backend::performer::handler::Processor;
 
         #[derive(Clone, Default)]
         struct Finished(Rc<RefCell<Vec<Option<i32>>>>);

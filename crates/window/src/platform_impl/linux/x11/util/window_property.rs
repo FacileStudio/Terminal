@@ -50,7 +50,7 @@ impl Error for GetPropertyError {}
 
 // Number of 32-bit chunks to retrieve per iteration of get_property's inner loop.
 // To test if `get_property` works correctly, set this to 1.
-const PROPERTY_BUFFER_SIZE: u32 = 1024; // 4k of RAM ought to be enough for anyone!
+const PROPERTY_BUFFER_SIZE: u32 = 1024;
 
 impl XConnection {
     pub fn get_property<T: Pod>(

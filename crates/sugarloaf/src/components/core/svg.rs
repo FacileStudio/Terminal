@@ -11,7 +11,6 @@
 // pub struct Handle {
 //     id: u64,
 //     data: Arc<Data>,
-// }
 
 // impl Handle {
 //     /// Creates an SVG [`Handle`] pointing to the vector image of the given
@@ -48,13 +47,11 @@
 //     pub fn data(&self) -> &Data {
 //         &self.data
 //     }
-// }
 
 // impl Hash for Handle {
 //     fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
 //         self.id.hash(state);
 //     }
-// }
 
 // /// The data of a vectorial image.
 // #[derive(Clone, Hash, PartialEq, Eq)]
@@ -66,7 +63,6 @@
 //     ///
 //     /// Can contain an SVG string or a gzip compressed data.
 //     Bytes(Cow<'static, [u8]>),
-// }
 
 // impl std::fmt::Debug for Data {
 //     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -75,7 +71,6 @@
 //             Data::Bytes(_) => write!(f, "Bytes(...)"),
 //         }
 //     }
-// }
 
 // /// A [`Renderer`] that can render vector graphics.
 // ///
@@ -86,4 +81,3 @@
 
 //     /// Draws an SVG with the given [`Handle`], an optional [`Color`] filter, and inside the provided `bounds`.
 //     fn draw(&mut self, handle: Handle, color: Option<Color>, bounds: Rectangle);
-// }

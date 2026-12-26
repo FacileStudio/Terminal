@@ -727,7 +727,7 @@ impl MetalRenderer {
 enum ImageTexture {
     #[cfg(feature = "wgpu")]
     Wgpu {
-        _texture: wgpu::Texture, // kept alive so `view` stays valid
+        _texture: wgpu::Texture,
         view: wgpu::TextureView,
     },
     #[cfg(target_os = "macos")]
@@ -1138,9 +1138,6 @@ impl Renderer {
             .finish(&mut self.instances, &mut self.vertices, &mut self.draw_cmds);
 
         // Useful for debug occasionally
-        // let inst_bytes =
-        // self.instances.len() * std::mem::size_of::<batch::QuadInstance>();
-        // let vert_bytes = self.vertices.len() * std::mem::size_of::<Vertex>();
         // println!(
         // "gpu upload: {} instances ({:.2} MB) + {} verts ({:.2} MB) = {:.2} MB",
         // self.instances.len(),
@@ -1161,17 +1158,17 @@ impl Renderer {
     ) -> Option<TextDimensions> {
         // Use read lock instead of write lock since we're not modifying
         if let Some(font_library_data) = font_library.inner.try_read() {
-            let font_id = 0; // FONT_ID_REGULAR
+            let font_id = 0;
 
             // Use existing method to get cached metrics
-            drop(font_library_data); // Drop read lock
+            drop(font_library_data);
             let mut font_library_data = font_library.inner.write();
             if let Some((ascent, descent, leading)) =
                 font_library_data.get_font_metrics(&font_id, font_size)
             {
                 // Calculate character width using font metrics
                 // For monospace fonts, we can estimate character width
-                let char_width = font_size * 0.6; // Common monospace width ratio
+                let char_width = font_size * 0.6;
                 let total_line_height = (ascent + descent + leading) * line_height;
 
                 return Some(TextDimensions {
@@ -2832,14 +2829,14 @@ impl WgpuRenderer {
                             // https://docs.rs/wgpu/latest/wgpu/enum.VertexStepMode.html
                             step_mode: wgpu::VertexStepMode::Vertex,
                             attributes: &wgpu::vertex_attr_array!(
-                                0 => Float32x3,  // pos
-                                1 => Float32x4,  // color (background)
-                                2 => Float32x2,  // uv
-                                3 => Sint32x2,   // layers
-                                4 => Float32x4,  // corner_radii
-                                5 => Float32x2,  // rect_size
-                                6 => Sint32,     // underline_style
-                                7 => Float32x4,  // clip_rect
+                                0 => Float32x3,
+                                1 => Float32x4,
+                                2 => Float32x2,
+                                3 => Sint32x2,
+                                4 => Float32x4,
+                                5 => Float32x2,
+                                6 => Sint32,
+                                7 => Float32x4,
                             ),
                         })],
                     },
@@ -2883,14 +2880,14 @@ impl WgpuRenderer {
                             array_stride: mem::size_of::<batch::QuadInstance>() as u64,
                             step_mode: wgpu::VertexStepMode::Instance,
                             attributes: &wgpu::vertex_attr_array!(
-                                0 => Float32x3,  // pos
-                                1 => Float32x4,  // color
-                                2 => Float32x4,  // uv_rect
-                                3 => Sint32x2,   // layers
-                                4 => Float32x2,  // size
-                                5 => Float32x4,  // corner_radii
-                                6 => Sint32,     // underline_style
-                                7 => Float32x4,  // clip_rect
+                                0 => Float32x3,
+                                1 => Float32x4,
+                                2 => Float32x4,
+                                3 => Sint32x2,
+                                4 => Float32x2,
+                                5 => Float32x4,
+                                6 => Sint32,
+                                7 => Float32x4,
                             ),
                         })],
                     },
@@ -2968,8 +2965,8 @@ impl WgpuRenderer {
                 .create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
                     label: Some("image pipeline layout"),
                     bind_group_layouts: &[
-                        Some(&constant_bind_group_layout), // group 0: transform + sampler
-                        Some(&image_bind_group_layout),    // group 1: image texture
+                        Some(&constant_bind_group_layout),
+                        Some(&image_bind_group_layout),
                     ],
                     immediate_size: 0,
                 });
@@ -3003,9 +3000,9 @@ impl WgpuRenderer {
                             array_stride: mem::size_of::<ImageInstance>() as u64,
                             step_mode: wgpu::VertexStepMode::Instance,
                             attributes: &wgpu::vertex_attr_array!(
-                                0 => Float32x2, // dest_pos
-                                1 => Float32x2, // dest_size
-                                2 => Float32x4, // source_rect
+                                0 => Float32x2,
+                                1 => Float32x2,
+                                2 => Float32x4,
                             ),
                         })],
                     },
@@ -3233,8 +3230,8 @@ mod rect_positioning_tests {
         let _leading = 0.0;
 
         // Expected calculations (matching our current implementation)
-        let padding_top = (line_height - ascent - descent) / 2.0; // (20 - 12 - 4) / 2 = 2.0
-        let expected_baseline_y = 0.0 + padding_top + ascent; // 0 + 2 + 12 = 14.0
+        let padding_top = (line_height - ascent - descent) / 2.0;
+        let expected_baseline_y = 0.0 + padding_top + ascent;
 
         // Create line rect
         let line_rect = LineRect {
@@ -3252,8 +3249,8 @@ mod rect_positioning_tests {
             width: char_width,
             height: line_height,
             baseline_y: expected_baseline_y,
-            glyph_center_x: char_width / 2.0,  // 4.0
-            glyph_center_y: line_height / 2.0, // 10.0
+            glyph_center_x: char_width / 2.0,
+            glyph_center_y: line_height / 2.0,
         };
 
         // Verify baseline is positioned correctly within the line rect

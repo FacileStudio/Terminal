@@ -251,8 +251,6 @@ fn compile(compiler: &Compiler, src: &Path, out_dir: &Path) {
     if !output.status.success() {
         let stdout = String::from_utf8_lossy(&output.stdout);
         let stderr = String::from_utf8_lossy(&output.stderr);
-        panic!(
-            "GLSL compile failed for {src_str}:\n--stdout--\n{stdout}\n--stderr--\n{stderr}"
-        );
+        panic!("GLSL compile failed for {src_str}:\n--stdout--\n{stdout}\n--stderr--\n{stderr}");
     }
 }

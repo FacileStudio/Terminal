@@ -33,7 +33,9 @@ fn apply_scalar_color(colors: &mut Colors, key: &str, val: &str) -> bool {
         return false;
     }
     match key {
-        "background" => colors.background = (hex_to_color_arr(val), hex_to_color_wgpu(val)),
+        "background" => {
+            colors.background = (hex_to_color_arr(val), hex_to_color_wgpu(val))
+        }
         "foreground" => colors.foreground = hex_to_color_arr(val),
         "cursor" | "cursor-color" => colors.cursor = hex_to_color_arr(val),
         _ => {}

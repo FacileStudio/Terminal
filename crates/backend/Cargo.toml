@@ -31,6 +31,9 @@ sugarloaf = { workspace = true, optional = true }
 wgpu = { workspace = true, optional = true }
 terminal-window = { workspace = true, optional = true }
 
+[dev-dependencies]
+onig = { workspace = true }
+
 [features]
 default = ["renderer", "wayland", "x11", "terminal-window", "graphics"]
 # The renderer (sugarloaf) backend. Off makes terminal-backend a lean terminal

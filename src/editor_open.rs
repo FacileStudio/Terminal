@@ -58,14 +58,21 @@ fn is_tui_editor(editor_bin: &str) -> bool {
         .file_name()
         .and_then(|s| s.to_str())
         .unwrap_or(editor_bin);
-    matches!(base, "nvim" | "vim" | "vi" | "hx" | "helix" | "nano" | "micro" | "emacs")
+    matches!(
+        base,
+        "nvim" | "vim" | "vi" | "hx" | "helix" | "nano" | "micro" | "emacs"
+    )
 }
 
 pub fn open_file_location(loc: &FileLocation) -> bool {
     let editor = std::env::var("VISUAL")
         .ok()
         .filter(|s| !s.trim().is_empty())
-        .or_else(|| std::env::var("EDITOR").ok().filter(|s| !s.trim().is_empty()));
+        .or_else(|| {
+            std::env::var("EDITOR")
+                .ok()
+                .filter(|s| !s.trim().is_empty())
+        });
     let Some(editor) = editor else {
         return false;
     };

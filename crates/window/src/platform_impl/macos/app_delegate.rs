@@ -218,7 +218,6 @@ declare_class!(
  // so we call `start_running()` above.
             if self.ivars().stop_on_launch.get() {
  // NOTE: the original idea had been to only stop the underlying `RunLoop`
- // for the app but that didn't work as expected (`-[NSApplication run]`
  // effectively ignored the attempt to stop the RunLoop and re-started it).
  //
  // So we return from `pump_events` by stopping the application.
@@ -416,10 +415,6 @@ impl ApplicationDelegate {
             ..Default::default()
         });
 
-        // let this: Retained<Self> = unsafe { msg_send_id![super(this), init] };
-
-        // let workspace = &unsafe { NSWorkspace::sharedWorkspace() };
-        // let workspace_center = &unsafe { workspace.notificationCenter() };
         // unsafe {
         // workspace_center.addObserver_selector_name_object(
         // &this,
@@ -427,8 +422,6 @@ impl ApplicationDelegate {
         // // Some(ns_string!("NSWorkspaceDidActivateApplicationNotification")),
         // Some(ns_string!("NSWorkspaceDidUnhideApplicationNotification")),
         // Some(workspace),
-        // )
-        // }
 
         unsafe { msg_send_id![super(this), init] }
     }
@@ -786,7 +779,7 @@ impl ApplicationDelegate {
             stop_app_immediately(&app);
         }
         self.ivars().start_time.set(Some(Instant::now()));
-        let wait_timeout = self.ivars().wait_timeout.get(); // configured by pump_events
+        let wait_timeout = self.ivars().wait_timeout.get();
         let app_timeout = match self.control_flow() {
             ControlFlow::Wait => None,
             ControlFlow::Poll => Some(Instant::now()),

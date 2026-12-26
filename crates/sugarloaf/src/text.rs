@@ -115,7 +115,7 @@ struct TextWgpuState {
     uniform_buffer: wgpu::Buffer,
     uniform_bind_group: wgpu::BindGroup,
     atlas_bind_group: wgpu::BindGroup,
-    #[allow(dead_code)] // retained for future atlas-bind-group recreation on atlas grow
+    #[allow(dead_code)]
     atlas_bind_group_layout: wgpu::BindGroupLayout,
     pipeline: wgpu::RenderPipeline,
     instance_buffer: wgpu::Buffer,
@@ -942,7 +942,7 @@ impl Text {
 
         let uniform_buffer = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("sugarloaf.text.uniforms"),
-            size: 16, // vec2<f32> viewport + vec2<f32> pad (WGSL min alignment)
+            size: 16,
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });

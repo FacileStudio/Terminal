@@ -9,9 +9,9 @@
 // scheduled while the trail rests, so the first tick of a new flight
 // integrates a nominal frame instead of the whole pause (frame_dt).
 
+use std::time::Instant;
 use terminal_backend::ansi::CursorShape;
 use terminal_backend::sugarloaf::Sugarloaf;
-use std::time::Instant;
 
 const DEPTH: f32 = 0.0;
 
@@ -546,7 +546,7 @@ mod tests {
     #[test]
     fn leading_corners_outrun_trailing_ones() {
         let mut t = trail(0.0);
-        retarget(&mut t, 20.0, 0.0); // pure rightward travel
+        retarget(&mut t, 20.0, 0.0);
         t.tick(0.016, true, true, 1, CELL_W, CELL_H);
 
         // TR (index 1) leads, TL (index 0) trails.

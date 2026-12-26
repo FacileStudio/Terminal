@@ -336,13 +336,13 @@ mod tests {
     /// Hand-encode a triangle so the test doesn't depend on fontTools.
     fn triangle_bytes() -> Vec<u8> {
         let mut v = Vec::new();
-        v.extend_from_slice(&1i16.to_be_bytes()); // numberOfContours
-        v.extend_from_slice(&100i16.to_be_bytes()); // xMin
-        v.extend_from_slice(&100i16.to_be_bytes()); // yMin
-        v.extend_from_slice(&900i16.to_be_bytes()); // xMax
-        v.extend_from_slice(&900i16.to_be_bytes()); // yMax
-        v.extend_from_slice(&2u16.to_be_bytes()); // endPtsOfContours
-        v.extend_from_slice(&0u16.to_be_bytes()); // instructionLength
+        v.extend_from_slice(&1i16.to_be_bytes());
+        v.extend_from_slice(&100i16.to_be_bytes());
+        v.extend_from_slice(&100i16.to_be_bytes());
+        v.extend_from_slice(&900i16.to_be_bytes());
+        v.extend_from_slice(&900i16.to_be_bytes());
+        v.extend_from_slice(&2u16.to_be_bytes());
+        v.extend_from_slice(&0u16.to_be_bytes());
         v.push(FLAG_ON_CURVE);
         v.push(FLAG_ON_CURVE);
         v.push(FLAG_ON_CURVE);
@@ -427,14 +427,14 @@ mod tests {
     #[test]
     fn rejects_hinting() {
         let mut v = Vec::new();
-        v.extend_from_slice(&1i16.to_be_bytes()); // numberOfContours
-        v.extend_from_slice(&[0u8; 8]); // bounding box
-        v.extend_from_slice(&0u16.to_be_bytes()); // endPtsOfContours[0] = 0
-        v.extend_from_slice(&1u16.to_be_bytes()); // instructionLength = 1
-        v.push(0x00); // one instruction byte — enough to trip the check
-        v.push(FLAG_ON_CURVE); // single on-curve point
-        v.extend_from_slice(&0i16.to_be_bytes()); // x delta
-        v.extend_from_slice(&0i16.to_be_bytes()); // y delta
+        v.extend_from_slice(&1i16.to_be_bytes());
+        v.extend_from_slice(&[0u8; 8]);
+        v.extend_from_slice(&0u16.to_be_bytes());
+        v.extend_from_slice(&1u16.to_be_bytes());
+        v.push(0x00);
+        v.push(FLAG_ON_CURVE);
+        v.extend_from_slice(&0i16.to_be_bytes());
+        v.extend_from_slice(&0i16.to_be_bytes());
         assert_eq!(decode(&v), Err(DecodeError::Hinted));
     }
 
@@ -454,10 +454,10 @@ mod tests {
         let mut v = Vec::new();
         v.extend_from_slice(&1i16.to_be_bytes());
         v.extend_from_slice(&[0u8; 8]);
-        v.extend_from_slice(&3u16.to_be_bytes()); // endPtsOfContours
-        v.extend_from_slice(&0u16.to_be_bytes()); // instructionLength
+        v.extend_from_slice(&3u16.to_be_bytes());
+        v.extend_from_slice(&0u16.to_be_bytes());
         v.push(FLAG_ON_CURVE | FLAG_REPEAT);
-        v.push(3); // repeat this flag 3 more times → 4 points total
+        v.push(3);
         for dx in [10i16, 10, 10, 10] {
             v.extend_from_slice(&dx.to_be_bytes());
         }
@@ -478,10 +478,10 @@ mod tests {
         const FLAG_X_SAME: u8 = 0x10;
         const FLAG_Y_SAME: u8 = 0x20;
         let mut v = Vec::new();
-        v.extend_from_slice(&1i16.to_be_bytes()); // numberOfContours
-        v.extend_from_slice(&[0u8; 8]); // bounding box
-        v.extend_from_slice(&((n - 1) as u16).to_be_bytes()); // endPts
-        v.extend_from_slice(&0u16.to_be_bytes()); // instructionLength
+        v.extend_from_slice(&1i16.to_be_bytes());
+        v.extend_from_slice(&[0u8; 8]);
+        v.extend_from_slice(&((n - 1) as u16).to_be_bytes());
+        v.extend_from_slice(&0u16.to_be_bytes());
         let flag = FLAG_ON_CURVE | FLAG_REPEAT | FLAG_X_SAME | FLAG_Y_SAME;
         // Runs of 255, not 256: read-fonts tracks the repeat count in
         // a u8 and a repeat byte of 255 overflows it in debug builds.

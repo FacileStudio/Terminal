@@ -31,6 +31,8 @@ use crate::renderer::{utils::padding_top_from_config, Renderer};
 use crate::selection::{Selection, SelectionType};
 use core::fmt::Debug;
 use raw_window_handle::{RawDisplayHandle, RawWindowHandle};
+use std::error::Error;
+use std::ffi::OsStr;
 use terminal_backend::clipboard::Clipboard;
 use terminal_backend::clipboard::ClipboardType;
 use terminal_backend::config::layout::Margin;
@@ -51,8 +53,6 @@ use terminal_window::keyboard::ModifiersKeyState;
 use terminal_window::keyboard::{Key, KeyLocation, ModifiersState, NamedKey};
 use terminal_window::platform::modifier_supplement::KeyEventExtModifierSupplement;
 use terminal_window::window::CursorIcon;
-use std::error::Error;
-use std::ffi::OsStr;
 use touch::TouchPurpose;
 
 /// Maximum number of lines for the blocking search while still typing the search regex.
@@ -105,7 +105,8 @@ pub struct Screen<'screen> {
     pub allow_manual_dragging: bool,
     last_chrome_press: Option<ChromePress>,
     last_close_press: Option<(std::time::Instant, f32)>,
-    pub grids: rustc_hash::FxHashMap<usize, terminal_backend::sugarloaf::grid::GridRenderer>,
+    pub grids:
+        rustc_hash::FxHashMap<usize, terminal_backend::sugarloaf::grid::GridRenderer>,
     pub grid_rasterizer: terminal_grid::GridGlyphRasterizer,
 }
 
@@ -710,7 +711,10 @@ impl Screen<'_> {
     }
 
     #[inline]
-    pub fn resize(&mut self, new_size: terminal_window::dpi::PhysicalSize<u32>) -> &mut Self {
+    pub fn resize(
+        &mut self,
+        new_size: terminal_window::dpi::PhysicalSize<u32>,
+    ) -> &mut Self {
         if self
             .context_manager
             .current()
@@ -740,7 +744,10 @@ impl Screen<'_> {
     /// producer de-dupes on the numeric value and wake notifications
     /// coalesce), so cheap checkpoints call this instead of trusting
     /// event delivery. Returns whether a rescale ran.
-    pub fn reconcile_scale(&mut self, winit_window: &terminal_window::window::Window) -> bool {
+    pub fn reconcile_scale(
+        &mut self,
+        winit_window: &terminal_window::window::Window,
+    ) -> bool {
         let live_scale = winit_window.scale_factor() as f32;
         if live_scale > 0.0
             && (live_scale - self.sugarloaf.scale_factor()).abs() > f32::EPSILON
@@ -1094,7 +1101,6 @@ impl Screen<'_> {
                 // preventing them from being used in bindings
                 //
                 // For more see https://github.com/rust-windowing/winit/issues/2945.
-                // if (cfg!(target_os = "macos") || (cfg!(windows) && mods.control_key()))
                 // && mods.alt_key()
                 if (mods.shift_key() || mods.alt_key())
                     || mods.alt_key() && (cfg!(windows) && mods.control_key())
@@ -1679,7 +1685,7 @@ impl Screen<'_> {
     }
 
     pub fn move_divider_up(&mut self) {
-        let amount = 20.0; // logical pixels per keypress
+        let amount = 20.0;
         if self.context_manager.move_divider_up(amount) {
             self.mark_dirty();
             // Divider displacement is layout, not cursor travel.
@@ -1688,7 +1694,7 @@ impl Screen<'_> {
     }
 
     pub fn move_divider_down(&mut self) {
-        let amount = 20.0; // logical pixels per keypress
+        let amount = 20.0;
         if self.context_manager.move_divider_down(amount) {
             self.mark_dirty();
             // Divider displacement is layout, not cursor travel.
@@ -1697,7 +1703,7 @@ impl Screen<'_> {
     }
 
     pub fn move_divider_left(&mut self) {
-        let amount = 40.0; // logical pixels per keypress
+        let amount = 40.0;
         if self.context_manager.move_divider_left(amount) {
             self.mark_dirty();
             // Divider displacement is layout, not cursor travel.
@@ -1706,7 +1712,7 @@ impl Screen<'_> {
     }
 
     pub fn move_divider_right(&mut self) {
-        let amount = 40.0; // logical pixels per keypress
+        let amount = 40.0;
         if self.context_manager.move_divider_right(amount) {
             self.mark_dirty();
             // Divider displacement is layout, not cursor travel.
@@ -1925,7 +1931,11 @@ impl Screen<'_> {
     }
 
     /// Whether we should send `ESC` due to `Alt` being pressed.
-    fn alt_send_esc(&mut self, key: &terminal_window::event::KeyEvent, text: &str) -> bool {
+    fn alt_send_esc(
+        &mut self,
+        key: &terminal_window::event::KeyEvent,
+        text: &str,
+    ) -> bool {
         #[cfg(not(target_os = "macos"))]
         let alt_send_esc = self.modifiers.state().alt_key();
 
@@ -2178,11 +2188,13 @@ impl Screen<'_> {
                         ),
                     );
                 }
-                terminal.damage_range_rows(&terminal_backend::selection::SelectionRange::new(
-                    hint_match.start,
-                    hint_match.end,
-                    false,
-                ));
+                terminal.damage_range_rows(
+                    &terminal_backend::selection::SelectionRange::new(
+                        hint_match.start,
+                        hint_match.end,
+                        false,
+                    ),
+                );
             }
 
             current
@@ -2194,9 +2206,11 @@ impl Screen<'_> {
         } else {
             if let Some(old) = &current.renderable_content.highlighted_hint {
                 let mut terminal = current.terminal.lock();
-                terminal.damage_range_rows(&terminal_backend::selection::SelectionRange::new(
-                    old.start, old.end, false,
-                ));
+                terminal.damage_range_rows(
+                    &terminal_backend::selection::SelectionRange::new(
+                        old.start, old.end, false,
+                    ),
+                );
             }
 
             // A render so the previously highlighted rows clear.
@@ -2204,7 +2218,9 @@ impl Screen<'_> {
                 current
                     .renderable_content
                     .pending_update
-                    .set_terminal_damage(terminal_backend::event::TerminalDamage::Partial);
+                    .set_terminal_damage(
+                        terminal_backend::event::TerminalDamage::Partial,
+                    );
             }
             current.renderable_content.highlighted_hint = None;
             had_highlight
@@ -2222,9 +2238,11 @@ impl Screen<'_> {
 
         if let Some(old) = &current.renderable_content.highlighted_hint {
             let mut terminal = current.terminal.lock();
-            terminal.damage_range_rows(&terminal_backend::selection::SelectionRange::new(
-                old.start, old.end, false,
-            ));
+            terminal.damage_range_rows(
+                &terminal_backend::selection::SelectionRange::new(
+                    old.start, old.end, false,
+                ),
+            );
             drop(terminal);
             current
                 .renderable_content
@@ -2511,9 +2529,9 @@ impl Screen<'_> {
         let window_height = self.sugarloaf.window_size().height as f64;
 
         if mouse_y < text_area_top {
-            1 // scroll up (into history)
+            1
         } else if mouse_y >= window_height - cell_height && mouse_y >= text_area_bottom {
-            -1 // scroll down (toward present)
+            -1
         } else {
             0
         }
@@ -3298,7 +3316,6 @@ impl Screen<'_> {
         }
 
         // Enable IME so we can input into the search bar with it if we were in Vi mode.
-        // self.window().set_ime_allowed(true);
 
         self.mark_dirty();
     }
@@ -3312,10 +3329,6 @@ impl Screen<'_> {
         }
 
         // Force unlimited search if the previous one was interrupted.
-        // let timer_id = TimerId::new(Topic::DelayedSearch, self.display.window.id());
-        // if self.scheduler.scheduled(timer_id) {
-        // self.goto_match(None);
-        // }
 
         self.exit_search();
     }
@@ -3341,9 +3354,6 @@ impl Screen<'_> {
 
     /// Cleanup the search state.
     fn exit_search(&mut self) {
-        // let vi_mode = self.get_mode().contains(Mode::VI);
-        // self.window().set_ime_allowed(!vi_mode);
-
         self.search_state.history_index = None;
 
         // Clear focused match.
@@ -3408,8 +3418,6 @@ impl Screen<'_> {
     /// Reset terminal to the state before search was started.
     fn search_reset_state(&mut self) {
         // Unschedule pending timers.
-        // let timer_id = TimerId::new(Topic::DelayedSearch, self.display.window.id());
-        // self.scheduler.unschedule(timer_id);
 
         // Clear focused match.
         self.search_state.focused_match = None;
@@ -3474,8 +3482,6 @@ impl Screen<'_> {
                         old_offset - display_offset as i32;
 
                     // Since we found a result, we require no delayed re-search.
-                    // let timer_id = TimerId::new(Topic::DelayedSearch, self.display.window.id());
-                    // self.scheduler.unschedule(timer_id);
                 }
                 // Reset viewport only when we know there is no match, to prevent unnecessary jumping.
                 None if limit.is_none() => {
@@ -3483,11 +3489,6 @@ impl Screen<'_> {
                 }
                 None => {
                     // Schedule delayed search if we ran into our search limit.
-                    // let timer_id = TimerId::new(Topic::DelayedSearch, self.display.window.id());
-                    // if !self.scheduler.scheduled(timer_id) {
-                    // let event = Event::new(EventType::SearchNext, self.display.window.id());
-                    // self.scheduler.schedule(event, TYPING_SEARCH_DELAY, false, timer_id);
-                    // }
 
                     // Clear focused match.
                     self.search_state.focused_match = None;
@@ -3965,7 +3966,9 @@ impl Screen<'_> {
                 current
                     .renderable_content
                     .pending_update
-                    .set_terminal_damage(terminal_backend::event::TerminalDamage::Partial);
+                    .set_terminal_damage(
+                        terminal_backend::event::TerminalDamage::Partial,
+                    );
                 self.last_focused_match = focused;
             }
             current.renderable_content.pending_update.set_dirty();
@@ -3973,11 +3976,13 @@ impl Screen<'_> {
             // The search ended: the focus is gone from its rows.
             let current = self.context_manager.current_mut();
             let mut terminal = current.terminal.lock();
-            terminal.damage_range_rows(&terminal_backend::selection::SelectionRange::new(
-                *last.start(),
-                *last.end(),
-                false,
-            ));
+            terminal.damage_range_rows(
+                &terminal_backend::selection::SelectionRange::new(
+                    *last.start(),
+                    *last.end(),
+                    false,
+                ),
+            );
             drop(terminal);
             current
                 .renderable_content
@@ -4096,8 +4101,10 @@ impl Screen<'_> {
                 /// per-cell zero-width combining codepoints into the run
                 /// shape key so cells with the same base codepoint but
                 /// different combining marks don't alias in the cache.
-                extras:
-                    rustc_hash::FxHashMap<u16, terminal_backend::crosswords::square::Extras>,
+                extras: rustc_hash::FxHashMap<
+                    u16,
+                    terminal_backend::crosswords::square::Extras,
+                >,
                 term_colors: terminal_backend::config::colors::term::TermColors,
                 cursor_col: u16,
                 cursor_row: u16,
@@ -4386,7 +4393,9 @@ impl Screen<'_> {
                     RowsToRebuild::All
                 } else {
                     match p.damage {
-                        terminal_backend::event::TerminalDamage::Full => RowsToRebuild::All,
+                        terminal_backend::event::TerminalDamage::Full => {
+                            RowsToRebuild::All
+                        }
                         terminal_backend::event::TerminalDamage::Partial => {
                             RowsToRebuild::Dirty
                         }
@@ -4401,7 +4410,9 @@ impl Screen<'_> {
                             RowsToRebuild::Scroll(scroll)
                         }
                         terminal_backend::event::TerminalDamage::CursorOnly
-                        | terminal_backend::event::TerminalDamage::Noop => RowsToRebuild::None,
+                        | terminal_backend::event::TerminalDamage::Noop => {
+                            RowsToRebuild::None
+                        }
                     }
                 };
 
@@ -4449,8 +4460,7 @@ impl Screen<'_> {
                         let Some(row) = p.visible_rows.get(y) else {
                             return;
                         };
-                        let row_styles =
-                            p.row_styles.get(y).map(Vec::as_slice).unwrap_or(&[]);
+                        let row_styles = p.row_styles.get(y).map(Vec::as_slice).unwrap_or(&[]);
                         let row_sel = terminal_grid::row_selection_for(
                             p.selection,
                             y,
@@ -4492,12 +4502,12 @@ impl Screen<'_> {
                         // Thread the composition only into its own
                         // row: everything else renders untouched.
                         let preedit_row =
-                            p.preedit_line.as_ref().filter(|line| line.row == y).map(
-                                |line| terminal_grid::PreeditRow {
+                            p.preedit_line.as_ref().filter(|line| line.row == y).map(|line| {
+                                terminal_grid::PreeditRow {
                                     line,
                                     block_bg: terminal_grid::normalized_to_u8(p.cursor_color),
-                                },
-                            );
+                                }
+                            });
                         terminal_grid::build_row_bg(
                             row,
                             cols,
@@ -4574,7 +4584,6 @@ impl Screen<'_> {
                         };
                         // Walk the snapshot rows; rebuild + clear the
                         // per-row dirty bit. Set by `snapshot_visible`
-                        // for rows it copied this frame; cleared here
                         // so next frame starts clean.
                         #[allow(clippy::needless_range_loop)]
                         for y in 0..p.visible_rows.len() {
@@ -4634,17 +4643,19 @@ impl Screen<'_> {
                 // frame and only dirties cursor buffers on
                 // change — do NOT clear the slots beforehand,
                 // that would dirty them every frame.
-                let render_style =
-                    terminal_grid::cursor_render_style(terminal_grid::CursorRenderInputs {
+                let render_style = terminal_grid::cursor_render_style(
+                    terminal_grid::CursorRenderInputs {
                         visible: p.cursor_visible,
                         focused: p.is_active && self.renderer.is_window_focused,
                         blink_visible: p.cursor_blink_visible,
                         blinking: p.cursor_blinking,
                         preedit: p.cursor_preedit,
                         shape: p.cursor_shape,
-                    });
-                let mut block_cursor: Option<terminal_backend::sugarloaf::grid::CellText> =
-                    None;
+                    },
+                );
+                let mut block_cursor: Option<
+                    terminal_backend::sugarloaf::grid::CellText,
+                > = None;
                 let mut tail_cursor: Option<terminal_backend::sugarloaf::grid::CellText> =
                     None;
                 if let Some(style) = render_style {
@@ -4696,21 +4707,18 @@ impl Screen<'_> {
                 // underline / hollow) draw via the sprite emitted
                 // above; their bg/text stays untouched. Same gate as
                 // .
-                let (cursor_pos, cursor_col_u, cursor_bg_u) =
-                    if matches!(render_style, Some(terminal_grid::CursorRenderStyle::Block)) {
-                        (
-                            [p.cursor_col as u32, p.cursor_row as u32],
-                            [bg_col[0], bg_col[1], bg_col[2], bg_col[3]],
-                            [
-                                p.cursor_color[0],
-                                p.cursor_color[1],
-                                p.cursor_color[2],
-                                1.0,
-                            ],
-                        )
-                    } else {
-                        ([u32::MAX; 2], [0.0; 4], [0.0; 4])
-                    };
+                let (cursor_pos, cursor_col_u, cursor_bg_u) = if matches!(
+                    render_style,
+                    Some(terminal_grid::CursorRenderStyle::Block)
+                ) {
+                    (
+                        [p.cursor_col as u32, p.cursor_row as u32],
+                        [bg_col[0], bg_col[1], bg_col[2], bg_col[3]],
+                        [p.cursor_color[0], p.cursor_color[1], p.cursor_color[2], 1.0],
+                    )
+                } else {
+                    ([u32::MAX; 2], [0.0; 4], [0.0; 4])
+                };
 
                 let uniforms = terminal_backend::sugarloaf::grid::GridUniforms {
                     projection:
@@ -4918,7 +4926,7 @@ impl Screen<'_> {
                 && (pixel_y - last_y).abs() < 1.0
                 && (area_width - last_w).abs() < 1.0
             {
-                return; // Area hasn't changed significantly
+                return;
             }
         }
 
@@ -4928,7 +4936,10 @@ impl Screen<'_> {
         // Set IME cursor area
         window.set_ime_cursor_area(
             terminal_window::dpi::PhysicalPosition::new(pixel_x as f64, pixel_y as f64),
-            terminal_window::dpi::PhysicalSize::new(area_width as f64, cell_height as f64),
+            terminal_window::dpi::PhysicalSize::new(
+                area_width as f64,
+                cell_height as f64,
+            ),
         );
     }
 
@@ -4997,7 +5008,9 @@ impl Screen<'_> {
         hint_match: &crate::hints::HintMatch,
         clipboard: &mut Clipboard,
     ) {
-        use terminal_backend::config::hints::{HintAction, HintCommand, HintInternalAction};
+        use terminal_backend::config::hints::{
+            HintAction, HintCommand, HintInternalAction,
+        };
 
         match &hint_match.hint.action {
             HintAction::Action { action } => match action {
@@ -5012,7 +5025,7 @@ impl Screen<'_> {
                     let selection = terminal_backend::selection::SelectionRange::new(
                         hint_match.start,
                         hint_match.end,
-                        false, // not a block selection
+                        false,
                     );
                     self.context_manager
                         .current_mut()
@@ -5174,7 +5187,7 @@ impl Screen<'_> {
                         labels.push(HintLabel {
                             position,
                             label: label_char,
-                            is_first: char_index == 0, // First character gets different styling
+                            is_first: char_index == 0,
                         });
                     }
                 }

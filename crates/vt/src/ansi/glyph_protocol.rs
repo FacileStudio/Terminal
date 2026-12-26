@@ -1126,7 +1126,7 @@ mod tests {
                 cp: 0x10_0000,
                 payload: GlyphPayload::Glyf {
                     glyf: vec![0x01, 0x02, 0x03],
-                    upm: 1000,
+                    upm: 1000
                 },
                 reply: ReplyMode::All,
                 width: 1,

@@ -1275,7 +1275,7 @@ impl FontData {
         font_size: f32,
         primary_metrics: Option<&Metrics>,
     ) -> Option<Metrics> {
-        let size_key = (font_size * 100.0) as u32; // Use scaled int as key
+        let size_key = (font_size * 100.0) as u32;
 
         if let Some(cached) = self.metrics_cache.get(&size_key) {
             return Some(*cached);
@@ -2014,7 +2014,7 @@ mod color_bitmap_tests {
     /// `(ppem, bit_depth, image_format, first_glyph..=last_glyph)`.
     fn build_cblc(strikes: &[(u8, u8, u16, std::ops::RangeInclusive<u16>)]) -> Vec<u8> {
         let mut out = vec![0u8; 8 + strikes.len() * 48];
-        out[1] = 3; // majorVersion = 3
+        out[1] = 3;
         out[4..8].copy_from_slice(&(strikes.len() as u32).to_be_bytes());
         for (i, (ppem, depth, format, glyphs)) in strikes.iter().enumerate() {
             let strike = 8 + i * 48;
@@ -2030,9 +2030,9 @@ mod color_bitmap_tests {
             out.extend_from_slice(&glyphs.start().to_be_bytes());
             out.extend_from_slice(&glyphs.end().to_be_bytes());
             out.extend_from_slice(&8u32.to_be_bytes());
-            out.extend_from_slice(&1u16.to_be_bytes()); // indexFormat
-            out.extend_from_slice(&format.to_be_bytes()); // imageFormat
-            out.extend_from_slice(&0u32.to_be_bytes()); // imageDataOffset
+            out.extend_from_slice(&1u16.to_be_bytes());
+            out.extend_from_slice(&format.to_be_bytes());
+            out.extend_from_slice(&0u32.to_be_bytes());
         }
         out
     }
@@ -2050,7 +2050,7 @@ mod color_bitmap_tests {
         )],
     ) -> Vec<u8> {
         let mut out = vec![0u8; 8 + strikes.len() * 48];
-        out[1] = 3; // majorVersion = 3
+        out[1] = 3;
         out[4..8].copy_from_slice(&(strikes.len() as u32).to_be_bytes());
         for (i, (ppem, depth, header, subtables)) in strikes.iter().enumerate() {
             let strike = 8 + i * 48;
@@ -2071,9 +2071,9 @@ mod color_bitmap_tests {
                 out.extend_from_slice(&(entries_len + (j as u32) * 8).to_be_bytes());
             }
             for (_, format) in subtables.iter() {
-                out.extend_from_slice(&1u16.to_be_bytes()); // indexFormat
-                out.extend_from_slice(&format.to_be_bytes()); // imageFormat
-                out.extend_from_slice(&0u32.to_be_bytes()); // imageDataOffset
+                out.extend_from_slice(&1u16.to_be_bytes());
+                out.extend_from_slice(&format.to_be_bytes());
+                out.extend_from_slice(&0u32.to_be_bytes());
             }
         }
         out
@@ -2759,7 +2759,7 @@ mod alias_tests {
         let wght = u32::from_be_bytes(*b"wght");
         let data = SharedData::new(constants::FONT_CASCADIA_CODE_NF.to_vec());
         let spec = SugarloafFont::default();
-        let fc_bold_index = 6 << 16; // instance id 6 == Bold (wght 700)
+        let fc_bold_index = 6 << 16;
         let matched = crate::font::loader::MatchedFace {
             weight: 700.0,
             coords: vec![(wght, 700.0)],

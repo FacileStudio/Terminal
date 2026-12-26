@@ -29,7 +29,7 @@ pub struct FontCache {
 impl FontCache {
     pub fn new() -> Self {
         Self {
-            hot_cache: HashMap::with_capacity(128), // ASCII + common chars
+            hot_cache: HashMap::with_capacity(128),
             cache: LruCache::new(
                 NonZeroUsize::new(MAX_FONT_CACHE_SIZE)
                     .expect("Cache size must be non-zero"),
@@ -147,7 +147,7 @@ impl FontCache {
                                 FontCacheData {
                                     font_id,
                                     width,
-                                    is_pua: false, // ASCII chars are never PUA
+                                    is_pua: false,
                                 },
                             );
                         }

@@ -6,9 +6,9 @@ use super::*;
 #[derive(Debug)]
 #[allow(dead_code)]
 pub enum StateOperation {
-    Remove = 0, // _NET_WM_STATE_REMOVE
-    Add = 1,    // _NET_WM_STATE_ADD
-    Toggle = 2, // _NET_WM_STATE_TOGGLE
+    Remove = 0,
+    Add = 1,
+    Toggle = 2,
 }
 
 impl From<bool> for StateOperation {

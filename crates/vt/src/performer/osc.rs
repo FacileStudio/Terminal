@@ -961,14 +961,14 @@ mod tests {
         let long_body = format!("state=idle:pad={}", "a".repeat(4096));
         for body in [
             "",
-            "app=cargo",                         // no state
-            "state=sleeping",                    // unknown state
-            "state=idle:msg=A",                  // undecodable base64
-            "state=idle:msg=G1sybQ==",           // decodes to ESC [ 2 m
-            "state=idle:id=a//b",                // empty segment
-            "state=idle:id=a/b c",               // byte outside the id grammar
-            "state=idle:id=1/2/3/4/5/6/7/8/9",   // nine levels deep
-            "state=idle:averyveryverylongkey=1", // key over 16 bytes
+            "app=cargo",
+            "state=sleeping",
+            "state=idle:msg=A",
+            "state=idle:msg=G1sybQ==",
+            "state=idle:id=a//b",
+            "state=idle:id=a/b c",
+            "state=idle:id=1/2/3/4/5/6/7/8/9",
+            "state=idle:averyveryverylongkey=1",
             &long_app,
             &long_body,
         ] {
@@ -1461,9 +1461,9 @@ mod tests {
 
         // The limit is in bytes: a multi-byte title near the limit
         // is accepted or rejected whole, never cut mid-character.
-        let wide = "é".repeat(MAX_TITLE_BYTES / 2); // 254 bytes
+        let wide = "é".repeat(MAX_TITLE_BYTES / 2);
         assert_eq!(parse_title(&[b"0", wide.as_bytes()]), Some(wide));
-        let wide_over = "é".repeat(MAX_TITLE_BYTES / 2 + 1); // 256 bytes
+        let wide_over = "é".repeat(MAX_TITLE_BYTES / 2 + 1);
         assert_eq!(parse_title(&[b"0", wide_over.as_bytes()]), None);
     }
 }

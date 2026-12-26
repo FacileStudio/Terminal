@@ -289,7 +289,6 @@ impl GraphicData {
             //     width = image.width() as usize;
             //     height = image.height() as usize;
             //     pixels = image.into_raw();
-            // }
             DynamicImage::ImageRgba8(image) => (
                 ColorType::Rgba,
                 image.width() as usize,

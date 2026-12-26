@@ -87,7 +87,6 @@ impl std::fmt::Display for RioErrorType {
             }
             // RioErrorType::NavigationHasChanged => {
             //     write!(f, "Navigation has changed\n\nPlease reopen Rio terminal.")
-            // }
             RioErrorType::InitializationError(message) => {
                 write!(f, "Error initializing Rio terminal:\n{message}")
             }

@@ -163,7 +163,7 @@ pub fn macos_process_name(pid: libc::c_int) -> String {
 }
 
 fn get_proc_path(pid: i32) -> String {
-    let mut pathbuf: Vec<u8> = Vec::with_capacity(4 * 1024); // 4 * MAXPATHLEN
+    let mut pathbuf: Vec<u8> = Vec::with_capacity(4 * 1024);
     #[allow(unused)]
     let mut ret: i32 = 0;
     let mut out = String::new();

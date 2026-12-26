@@ -2,6 +2,8 @@
 // Run with: cargo run --example simple_unified
 
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
+use std::error::Error;
+use sugarloaf::{layout::RootStyle, Sugarloaf, SugarloafWindow, SugarloafWindowSize};
 use terminal_window::application::ApplicationHandler;
 use terminal_window::event_loop::ControlFlow;
 use terminal_window::event_loop::{ActiveEventLoop, DeviceEvents};
@@ -9,8 +11,6 @@ use terminal_window::window::{Window, WindowId};
 use terminal_window::{
     dpi::LogicalSize, event::WindowEvent, event_loop::EventLoop, window::WindowAttributes,
 };
-use std::error::Error;
-use sugarloaf::{layout::RootStyle, Sugarloaf, SugarloafWindow, SugarloafWindowSize};
 
 fn main() {
     let width = 800.0;
@@ -110,7 +110,7 @@ impl ApplicationHandler for Application {
                     [0.1, 0.1, 0.2, 1.0],
                     0.0,
                     0,
-                ); // background
+                );
                 sugarloaf.rect(
                     None,
                     50.0,
@@ -120,7 +120,7 @@ impl ApplicationHandler for Application {
                     [1.0, 0.2, 0.2, 0.8],
                     0.0,
                     0,
-                ); // red rectangle
+                );
                 sugarloaf.rect(
                     None,
                     300.0,
@@ -130,7 +130,7 @@ impl ApplicationHandler for Application {
                     [0.2, 1.0, 0.2, 0.9],
                     0.0,
                     0,
-                ); // green rectangle
+                );
                 sugarloaf.rect(
                     None,
                     500.0,
@@ -140,7 +140,7 @@ impl ApplicationHandler for Application {
                     [0.2, 0.2, 1.0, 0.7],
                     0.0,
                     0,
-                ); // blue rectangle
+                );
 
                 sugarloaf.render();
                 event_loop.set_control_flow(ControlFlow::Wait);

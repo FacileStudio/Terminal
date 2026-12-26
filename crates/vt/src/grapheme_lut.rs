@@ -14,8 +14,8 @@
 //! implementation*, so they are correct by construction and can never
 //! drift from the conformance-tested rules.
 
-use terminal_unicode::grapheme::{grapheme_class, is_break, BreakState, GraphemeClass};
 use std::sync::OnceLock;
+use terminal_unicode::grapheme::{grapheme_class, is_break, BreakState, GraphemeClass};
 
 const TABLE_LEN: usize = 0x2_0000;
 
@@ -86,7 +86,7 @@ pub fn is_break_lut(prev: u8, next: u8, state: &mut u8) -> bool {
 /// transition depends only on the incoming class and prior state.
 #[inline]
 pub fn start_state(first: u8) -> u8 {
-    let entry = transitions()[(first as usize) * STATES]; // prev=0, state=0
+    let entry = transitions()[(first as usize) * STATES];
     entry & !BREAK_BIT
 }
 
@@ -202,26 +202,26 @@ mod tests {
         // (input, expected len, expected width)
         let cases: &[(&[u32], usize, u8)] = &[
             (&[], 0, 0),
-            (&[0x61, 0x62], 1, 1),             // "ab": narrow, breaks
-            (&[0x4E00], 1, 2),                 // lone CJK: wide
-            (&[0x65, 0x301, 0x62], 2, 1),      // e + combining acute
-            (&[0x2764, 0xFE0F], 2, 2),         // text heart forced emoji
-            (&[0x231A, 0xFE0E], 2, 1),         // emoji watch forced text
-            (&[0x61, 0xFE0F], 2, 1),           // selector off base: ignored
-            (&[0x61, 0xFE0F, 0x301], 3, 1),    // ignored selector keeps joining
-            (&[0x61, 0xFE0F, 0xFE0F], 3, 1),   // double ignored selector
-            (&[0x231A, 0xFE0E, 0xFE0F], 3, 1), // selector after selector: ignored
-            (&[0x31, 0xFE0F, 0x20E3], 3, 2),   // keycap sequence
-            (&[0x31, 0x20E3], 2, 1),           // keycap without VS16 stays narrow
-            (&[0x1F468, 0x200D, 0x1F33E], 3, 2), // ZWJ farmer
-            (&[0x1F3F4, 0x200D, 0x2620, 0xFE0F], 4, 2), // pirate flag: VS16 after ZWJ
-            (&[0x1F468, 0x200D, 0x1F469, 0x200D, 0x1F467], 5, 2), // ZWJ family
-            (&[0x1F44D, 0x1F3FB], 2, 2),       // thumbs up + skin tone
-            (&[0x1F1E7, 0x1F1F7, 0x1F1E7, 0x1F1F7], 2, 2), // flag pairs split
-            (&[0x110000, 0x61], 1, 1),         // invalid first: one narrow cell
-            (&[0x65, 0x301, 0xD800], 2, 1),    // invalid later: terminates
-            (&[0x61, 0x110000], 1, 1),         // out-of-range later: terminates
-            (&[0x301, 0x301], 2, 0),           // bare marks: no cell of their own
+            (&[0x61, 0x62], 1, 1),
+            (&[0x4E00], 1, 2),
+            (&[0x65, 0x301, 0x62], 2, 1),
+            (&[0x2764, 0xFE0F], 2, 2),
+            (&[0x231A, 0xFE0E], 2, 1),
+            (&[0x61, 0xFE0F], 2, 1),
+            (&[0x61, 0xFE0F, 0x301], 3, 1),
+            (&[0x61, 0xFE0F, 0xFE0F], 3, 1),
+            (&[0x231A, 0xFE0E, 0xFE0F], 3, 1),
+            (&[0x31, 0xFE0F, 0x20E3], 3, 2),
+            (&[0x31, 0x20E3], 2, 1),
+            (&[0x1F468, 0x200D, 0x1F33E], 3, 2),
+            (&[0x1F3F4, 0x200D, 0x2620, 0xFE0F], 4, 2),
+            (&[0x1F468, 0x200D, 0x1F469, 0x200D, 0x1F467], 5, 2),
+            (&[0x1F44D, 0x1F3FB], 2, 2),
+            (&[0x1F1E7, 0x1F1F7, 0x1F1E7, 0x1F1F7], 2, 2),
+            (&[0x110000, 0x61], 1, 1),
+            (&[0x65, 0x301, 0xD800], 2, 1),
+            (&[0x61, 0x110000], 1, 1),
+            (&[0x301, 0x301], 2, 0),
         ];
         for &(cps, len, width) in cases {
             assert_eq!(cluster_width(cps), (len, width), "input {cps:04X?}");

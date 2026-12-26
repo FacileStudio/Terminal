@@ -22,23 +22,17 @@
 // use std::collections::HashMap;
 //
 // // After this number of sockets is accepted, the server will shutdown.
-// const MAX_SOCKETS: usize = 32;
 //
 // // Pick a token that will not be used by any other socket and use that one
 // // for the listener.
-// const LISTENER: Token = Token(1024);
 //
 // // Used to store the sockets.
-// let mut sockets = HashMap::new();
 //
 // // This is used to generate a unique token for a socket
-// let mut next_socket_index = 0;
 //
 // // The `Poll` instance
-// let poll = Poll::new()?;
 //
 // // Tcp listener
-// let listener = TcpListener::bind(&"127.0.0.1:0".parse()?)?;
 //
 // // Register the listener
 // poll.register(&listener,
@@ -47,7 +41,6 @@
 //               PollOpt::edge())?;
 //
 // // Spawn a thread that will connect a bunch of sockets then close them
-// let addr = listener.local_addr()?;
 // thread::spawn(move || {
 //     use std::net::TcpStream;
 //
@@ -59,10 +52,8 @@
 // });
 //
 // // Event storage
-// let mut events = Events::with_capacity(1024);
 //
 // // Read buffer, this will never actually get filled
-// let mut buf = [0; 256];
 //
 // // The main event loop
 // loop {
@@ -124,7 +115,6 @@
 //             }
 //         }
 //     }
-// }
 // #     Ok(())
 // # }
 // #

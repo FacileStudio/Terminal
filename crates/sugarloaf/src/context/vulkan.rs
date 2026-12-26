@@ -1254,39 +1254,25 @@ fn create_surface(
             (RawDisplayHandle::Xlib(d), RawWindowHandle::Xlib(w)) => {
                 let loader = khr::xlib_surface::Instance::new(entry, instance);
                 let info = vk::XlibSurfaceCreateInfoKHR::default()
-                    .dpy(
-                        d.display
-                            .expect("Xlib display pointer missing")
-                            .as_ptr()
-                            .cast(),
-                    )
+                    .dpy(d.display.expect("Xlib display pointer missing").as_ptr().cast())
                     .window(w.window);
-                loader
-                    .create_xlib_surface(&info, None)
-                    .expect("create_xlib_surface")
+                loader.create_xlib_surface(&info, None).expect("create_xlib_surface")
             }
             (RawDisplayHandle::Xcb(d), RawWindowHandle::Xcb(w)) => {
                 let loader = khr::xcb_surface::Instance::new(entry, instance);
                 let info = vk::XcbSurfaceCreateInfoKHR::default()
                     .connection(
-                        d.connection
-                            .expect("Xcb connection pointer missing")
-                            .as_ptr()
-                            .cast(),
+                        d.connection.expect("Xcb connection pointer missing").as_ptr().cast(),
                     )
                     .window(w.window.get());
-                loader
-                    .create_xcb_surface(&info, None)
-                    .expect("create_xcb_surface")
+                loader.create_xcb_surface(&info, None).expect("create_xcb_surface")
             }
             (RawDisplayHandle::Wayland(d), RawWindowHandle::Wayland(w)) => {
                 let loader = khr::wayland_surface::Instance::new(entry, instance);
                 let info = vk::WaylandSurfaceCreateInfoKHR::default()
                     .display(d.display.as_ptr().cast())
                     .surface(w.surface.as_ptr().cast());
-                loader
-                    .create_wayland_surface(&info, None)
-                    .expect("create_wayland_surface")
+                loader.create_wayland_surface(&info, None).expect("create_wayland_surface")
             }
             (d, w) => panic!(
                 "Vulkan backend: mismatched or unsupported handles: display={d:?} window={w:?}"

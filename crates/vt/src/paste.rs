@@ -14,22 +14,8 @@ pub const BRACKETED_END: &[u8] = b"\x1b[201~";
 /// DEL. A program can rebind the tty keys with tcsetattr; these are their
 /// defaults. Tab, LF and CR are not on the list: they are text.
 const REPLACED: [u8; 16] = [
-    0x00, // NUL
-    0x08, // BS
-    0x05, // ENQ
-    0x04, // EOT
-    0x1B, // ESC
-    0x7F, // DEL
-    0x03, // ^C, VINTR
-    0x1C, // ^\, VQUIT
-    0x15, // ^U, VKILL
-    0x1A, // ^Z, VSUSP
-    0x11, // ^Q, VSTART
-    0x13, // ^S, VSTOP
-    0x17, // ^W, VWERASE
-    0x16, // ^V, VLNEXT
-    0x12, // ^R, VREPRINT
-    0x0F, // ^O, VDISCARD
+    0x00, 0x08, 0x05, 0x04, 0x1B, 0x7F, 0x03, 0x1C, 0x15, 0x1A, 0x11, 0x13, 0x17, 0x16,
+    0x12, 0x0F,
 ];
 
 /// Whether [`encode`] sends the byte `b` as a space. Compared with each

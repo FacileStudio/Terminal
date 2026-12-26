@@ -28,11 +28,13 @@ impl Utf8Error {
 impl fmt::Display for Utf8Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self.error_len {
-            Some(len) => write!(
-                f,
-                "invalid utf-8 sequence of {} bytes from index {}",
-                len, self.valid_up_to
-            ),
+            Some(len) => {
+                write!(
+                    f,
+                    "invalid utf-8 sequence of {} bytes from index {}",
+                    len, self.valid_up_to
+                )
+            }
             None => write!(
                 f,
                 "incomplete utf-8 byte sequence from index {}",
@@ -89,13 +91,13 @@ fn compute_error_len(bytes: &[u8], valid_up_to: usize) -> Option<usize> {
 
     // Determine the expected sequence length from the lead byte.
     let expected_len = match lead {
-        0x00..=0x7F => return Some(1), // unreachable in practice
-        0x80..=0xBF => return Some(1), // unexpected continuation
-        0xC0..=0xC1 => return Some(1), // overlong 2-byte lead
+        0x00..=0x7F => return Some(1),
+        0x80..=0xBF => return Some(1),
+        0xC0..=0xC1 => return Some(1),
         0xC2..=0xDF => 2,
         0xE0..=0xEF => 3,
         0xF0..=0xF4 => 4,
-        0xF5..=0xFF => return Some(1), // out-of-range lead
+        0xF5..=0xFF => return Some(1),
     };
 
     let remaining = bytes.len() - valid_up_to;
@@ -209,7 +211,7 @@ mod tests {
     fn complete_invalid_sequence_returns_some_len() {
         // Surrogate codepoint encoded in UTF-8 (3 bytes) — valid bytes,
         // invalid Unicode value.
-        let bytes = b"\xED\xA0\x80"; // U+D800, surrogate
+        let bytes = b"\xED\xA0\x80";
         let err = validate(bytes).unwrap_err();
         assert_eq!(err.valid_up_to(), 0);
         assert_eq!(err.error_len(), Some(3));

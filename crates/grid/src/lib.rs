@@ -27,6 +27,8 @@
 //! `font::shaper::run::RunIterator`.
 
 use core::hash::Hasher;
+use rustc_hash::FxHashMap;
+use smallvec::SmallVec;
 use terminal_backend::config::colors::term::TermColors;
 use terminal_backend::config::colors::{AnsiColor, NamedColor};
 use terminal_backend::crosswords::grid::row::Row;
@@ -35,8 +37,6 @@ use terminal_backend::crosswords::search::Match;
 use terminal_backend::crosswords::square::{ContentTag, Extras, Square, Wide};
 use terminal_backend::crosswords::style::{Style, StyleFlags, UnderlineKind};
 use terminal_backend::selection::SelectionRange;
-use rustc_hash::FxHashMap;
-use smallvec::SmallVec;
 
 /// Snapshot's per-frame extras map. Keyed by the cell's `extras_id`,
 /// populated by `Crosswords::snapshot_visible` from a walk of visible
@@ -1312,7 +1312,7 @@ fn new_run_cache() -> Vec<Vec<RunCacheEntry>> {
 /// cell: UTF-16 code units on macOS (CoreText string indices), UTF-8
 /// bytes elsewhere (swash `cluster.source.start`).
 #[derive(Clone, Copy, Debug)]
-#[allow(dead_code)] // `x` / `y` / `advance` kept for future kerning-aware layout
+#[allow(dead_code)]
 struct ShapedGlyph {
     id: u16,
     x: f32,
@@ -1503,7 +1503,10 @@ impl GridGlyphRasterizer {
         // invisible space glyph instead of falling back to a notdef
         // tofu box.
         if ch == terminal_backend::ansi::kitty_virtual::PLACEHOLDER {
-            return (terminal_backend::sugarloaf::font::FONT_ID_REGULAR as u32, false);
+            return (
+                terminal_backend::sugarloaf::font::FONT_ID_REGULAR as u32,
+                false,
+            );
         }
 
         // ASCII printable + regular style → always primary font, never
@@ -1514,7 +1517,10 @@ impl GridGlyphRasterizer {
         // the bold and italic font IDs are dynamic (depend on which
         // faces the user loaded), and non-ASCII can hit fallback.
         if style_flags == 0 && (' '..='~').contains(&ch) {
-            return (terminal_backend::sugarloaf::font::FONT_ID_REGULAR as u32, false);
+            return (
+                terminal_backend::sugarloaf::font::FONT_ID_REGULAR as u32,
+                false,
+            );
         }
 
         *self
@@ -2269,7 +2275,9 @@ pub fn build_row_fg<P: GridPalette>(
         // sprite (crisp + seamless in any font) instead of the font
         // glyph. Glyph-protocol customs (handled above) still win. If the
         // sprite can't be produced we fall through to normal shaping.
-        if use_drawable_chars && terminal_backend::sugarloaf::sprite::is_drawable(ch as u32) {
+        if use_drawable_chars
+            && terminal_backend::sugarloaf::sprite::is_drawable(ch as u32)
+        {
             if let Some(slot) =
                 ensure_drawable_sprite(grid, ch as u32, cell_w_u32, cell_h_u32)
             {
@@ -2799,7 +2807,7 @@ fn shape_preedit_text(
     }
 
     rasterizer.run_hasher = rapidhash::fast::RapidHasher::default();
-    rasterizer.run_hasher.write_u32(0x5052_4545); // "PREE"
+    rasterizer.run_hasher.write_u32(0x5052_4545);
     for (i, ch) in text.chars().enumerate() {
         rasterizer.run_hasher.write_u32(ch as u32);
         rasterizer.run_hasher.write_u32(i as u32);
@@ -3051,7 +3059,9 @@ fn emit_underlines<P: GridPalette>(
     row_sel: Option<RowSelection>,
     row_hints: &[RowHint],
     preedit: Option<&PreeditRow<'_>>,
-    glyph_registry: Option<&terminal_backend::sugarloaf::font::glyph_registry::GlyphRegistry>,
+    glyph_registry: Option<
+        &terminal_backend::sugarloaf::font::glyph_registry::GlyphRegistry,
+    >,
     extras_table: &ExtrasMap,
     fg_scratch: &mut Vec<CellText>,
 ) {
@@ -3136,7 +3146,9 @@ fn emit_strikethroughs<P: GridPalette>(
     row_sel: Option<RowSelection>,
     row_hints: &[RowHint],
     preedit: Option<&PreeditRow<'_>>,
-    glyph_registry: Option<&terminal_backend::sugarloaf::font::glyph_registry::GlyphRegistry>,
+    glyph_registry: Option<
+        &terminal_backend::sugarloaf::font::glyph_registry::GlyphRegistry,
+    >,
     extras_table: &ExtrasMap,
     fg_scratch: &mut Vec<CellText>,
 ) {
@@ -3356,9 +3368,11 @@ struct CustomGlyphMeta {
 }
 
 impl CustomGlyphMeta {
-    fn of(entry: &terminal_backend::sugarloaf::font::glyph_registry::RegisteredGlyph) -> Self {
-        use terminal_backend::sugarloaf::font::glyph_registry::GlyphAlignV;
+    fn of(
+        entry: &terminal_backend::sugarloaf::font::glyph_registry::RegisteredGlyph,
+    ) -> Self {
         use std::sync::atomic::Ordering;
+        use terminal_backend::sugarloaf::font::glyph_registry::GlyphAlignV;
         Self {
             width: entry.width,
             baseline: entry.layout.align_v == GlyphAlignV::Baseline,

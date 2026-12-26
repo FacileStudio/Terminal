@@ -55,7 +55,6 @@ use log::{debug, info, trace, warn};
 use pos::{
     Boundary, CharsetIndex, Column, Cursor, CursorState, Direction, Line, Pos, Side,
 };
-use terminal_graphics::{GraphicData, MAX_GRAPHIC_DIMENSIONS};
 use square::{Hyperlink, LineLength, Square};
 use std::mem;
 use std::ops::{Index, IndexMut, Range};
@@ -63,6 +62,7 @@ use std::option::Option;
 use std::ptr;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+use terminal_graphics::{GraphicData, MAX_GRAPHIC_DIMENSIONS};
 use vi_mode::{ViModeCursor, ViMotion};
 
 pub type NamedColor = colors::NamedColor;
@@ -71,7 +71,6 @@ pub const MIN_COLUMNS: usize = 2;
 pub const MIN_LINES: usize = 1;
 
 // Max. number of graphics stored in a single cell.
-// const MAX_GRAPHICS_PER_CELL: usize = 20;
 
 /// Longest a synchronized update (mode 2026) may hold presentation. Every
 /// BSU re-arms it.
@@ -875,7 +874,6 @@ impl<U: EventListener> Crosswords<U> {
         }
 
         // Always damage current cursor.
-        // self.damage_cursor();
 
         // NOTE: damage which changes all the content when the display offset is non-zero (e.g.
         // scrolling) is handled via full damage.
@@ -4932,10 +4930,8 @@ impl<U: EventListener> Handler for Crosswords<U> {
                 .update_template_style(|s| s.flags.insert(StyleFlags::STRIKEOUT)),
             Attr::CancelStrike => self
                 .grid
-                .update_template_style(|s| s.flags.remove(StyleFlags::STRIKEOUT)),
-            // _ => {
-            // warn!("Term got unhandled attr: {:?}", attr);
-            // }
+                .update_template_style(|s| s.flags.remove(StyleFlags::STRIKEOUT)), // _ => {
+                                                                                   // warn!("Term got unhandled attr: {:?}", attr);
         }
     }
 
@@ -6389,58 +6385,52 @@ impl<U: EventListener> Handler for Crosswords<U> {
         let (ps, pv) = match pi {
             1 => {
                 match pa {
-                    1 => (0, &[sixel::MAX_COLOR_REGISTERS][..]), // current value is always the
+                    1 => (0, &[sixel::MAX_COLOR_REGISTERS][..]),
                     // maximum
-                    2 => (3, &[][..]), // Report unsupported
-                    3 => (3, &[][..]), // Report unsupported
+                    2 => (3, &[][..]),
+                    3 => (3, &[][..]),
                     4 => (0, &[sixel::MAX_COLOR_REGISTERS][..]),
-                    _ => (2, &[][..]), // Report error in Pa
+                    _ => (2, &[][..]),
                 }
             }
 
-            2 => {
-                match pa {
-                    1 => {
-                        self.ui_query_sent();
-                        self.event_proxy.send_event(
-                            RioEvent::TextAreaSizeRequest(
-                                self.route_id,
-                                Arc::new(move |window_size| {
-                                    let width = window_size.width;
-                                    let height = window_size.height;
-                                    let graphic_dimensions = [
-                                        std::cmp::min(
-                                            width as usize,
-                                            MAX_GRAPHIC_DIMENSIONS[0],
-                                        ),
-                                        std::cmp::min(
-                                            height as usize,
-                                            MAX_GRAPHIC_DIMENSIONS[1],
-                                        ),
-                                    ];
+            2 => match pa {
+                1 => {
+                    self.ui_query_sent();
+                    self.event_proxy.send_event(
+                        RioEvent::TextAreaSizeRequest(
+                            self.route_id,
+                            Arc::new(move |window_size| {
+                                let width = window_size.width;
+                                let height = window_size.height;
+                                let graphic_dimensions = [
+                                    std::cmp::min(
+                                        width as usize,
+                                        MAX_GRAPHIC_DIMENSIONS[0],
+                                    ),
+                                    std::cmp::min(
+                                        height as usize,
+                                        MAX_GRAPHIC_DIMENSIONS[1],
+                                    ),
+                                ];
 
-                                    let (ps, pv) = (0, &graphic_dimensions[..]);
-                                    generate_response(pi, ps, pv)
-                                }),
-                            ),
-                            self.window_id,
-                        );
-                        return;
-                    }
-                    2 => (3, &[][..]), // Report unsupported
-                    3 => (3, &[][..]), // Report unsupported
-                    4 => (0, &MAX_GRAPHIC_DIMENSIONS[..]),
-                    _ => (2, &[][..]), // Report error in Pa
+                                let (ps, pv) = (0, &graphic_dimensions[..]);
+                                generate_response(pi, ps, pv)
+                            }),
+                        ),
+                        self.window_id,
+                    );
+                    return;
                 }
-            }
+                2 => (3, &[][..]),
+                3 => (3, &[][..]),
+                4 => (0, &MAX_GRAPHIC_DIMENSIONS[..]),
+                _ => (2, &[][..]),
+            },
 
-            3 => {
-                (1, &[][..]) // Report error in Pi (ReGIS unknown)
-            }
+            3 => (1, &[][..]),
 
-            _ => {
-                (1, &[][..]) // Report error in Pi
-            }
+            _ => (1, &[][..]),
         };
 
         self.reply(generate_response(pi, ps, pv));
@@ -9511,7 +9501,7 @@ mod tests {
             Some(TerminalDamage::Scroll(ScrollDamage {
                 start: 0,
                 end: 4,
-                delta: 1,
+                delta: 1
             }))
         );
         parser.advance(&mut cw, b"\n\n\n");
@@ -9530,7 +9520,7 @@ mod tests {
             Some(TerminalDamage::Scroll(ScrollDamage {
                 start: 0,
                 end: 4,
-                delta: 0,
+                delta: 0
             })),
             "the viewport in history keeps its rows"
         );
@@ -10738,13 +10728,13 @@ mod tests {
     #[cfg(feature = "graphics")]
     fn minimal_glyf_bytes() -> Vec<u8> {
         let mut v = Vec::new();
-        v.extend_from_slice(&1i16.to_be_bytes()); // numberOfContours
-        v.extend_from_slice(&[0u8; 8]); // bounding box
-        v.extend_from_slice(&0u16.to_be_bytes()); // endPtsOfContours[0]
-        v.extend_from_slice(&0u16.to_be_bytes()); // instructionLength
-        v.push(0x01); // flags: on-curve, no shorts
-        v.extend_from_slice(&0i16.to_be_bytes()); // x delta
-        v.extend_from_slice(&0i16.to_be_bytes()); // y delta
+        v.extend_from_slice(&1i16.to_be_bytes());
+        v.extend_from_slice(&[0u8; 8]);
+        v.extend_from_slice(&0u16.to_be_bytes());
+        v.extend_from_slice(&0u16.to_be_bytes());
+        v.push(0x01);
+        v.extend_from_slice(&0i16.to_be_bytes());
+        v.extend_from_slice(&0i16.to_be_bytes());
         v
     }
 
@@ -11008,10 +10998,10 @@ mod tests {
         let mut v = Vec::new();
         v.extend_from_slice(&1i16.to_be_bytes());
         v.extend_from_slice(&[0u8; 8]);
-        v.extend_from_slice(&0u16.to_be_bytes()); // endPts[0]
-        v.extend_from_slice(&1u16.to_be_bytes()); // instructionLength = 1
-        v.push(0x00); // the instruction
-        v.push(0x01); // on-curve flag
+        v.extend_from_slice(&0u16.to_be_bytes());
+        v.extend_from_slice(&1u16.to_be_bytes());
+        v.push(0x00);
+        v.push(0x01);
         v.extend_from_slice(&0i16.to_be_bytes());
         v.extend_from_slice(&0i16.to_be_bytes());
 
@@ -11033,11 +11023,11 @@ mod tests {
     #[cfg(feature = "graphics")]
     fn dense_glyf_bytes(n: usize) -> Vec<u8> {
         let mut v = Vec::new();
-        v.extend_from_slice(&1i16.to_be_bytes()); // numberOfContours
-        v.extend_from_slice(&[0u8; 8]); // bounding box
-        v.extend_from_slice(&((n - 1) as u16).to_be_bytes()); // endPts
-        v.extend_from_slice(&0u16.to_be_bytes()); // instructionLength
-        let flag = 0x01 | 0x08 | 0x10 | 0x20; // on-curve|repeat|x-same|y-same
+        v.extend_from_slice(&1i16.to_be_bytes());
+        v.extend_from_slice(&[0u8; 8]);
+        v.extend_from_slice(&((n - 1) as u16).to_be_bytes());
+        v.extend_from_slice(&0u16.to_be_bytes());
+        let flag = 0x01 | 0x08 | 0x10 | 0x20;
         let mut left = n;
         while left > 0 {
             let run = left.min(255);
@@ -11786,9 +11776,9 @@ mod tests {
         assert_eq!(cw.grid.header(Line(6)).occ(), 1);
         assert_eq!(cw.grid[Line(7)][Column(0)].c(), '\u{9}');
         assert_eq!(cw.grid.header(Line(7)).occ(), 1);
-        assert_eq!(cw.grid[Line(8)][Column(0)].c(), '\0'); // was 0.
+        assert_eq!(cw.grid[Line(8)][Column(0)].c(), '\0');
         assert_eq!(cw.grid.header(Line(8)).occ(), 0);
-        assert_eq!(cw.grid[Line(9)][Column(0)].c(), '\0'); // was 1.
+        assert_eq!(cw.grid[Line(9)][Column(0)].c(), '\0');
         assert_eq!(cw.grid.header(Line(9)).occ(), 0);
     }
 
@@ -13272,7 +13262,7 @@ mod tests {
 
         // Verify final cursor position
         assert_eq!(term.grid.cursor.pos.row, Line(0));
-        assert_eq!(term.grid.cursor.pos.col, Column(2)); // After typing "aa"
+        assert_eq!(term.grid.cursor.pos.col, Column(2));
     }
 
     #[test]
@@ -13309,7 +13299,7 @@ mod tests {
                         .find(|line| line.line == 2)
                         .map(|line| line.damaged)
                 }
-                TermDamage::Full => Some(true), // Full damage
+                TermDamage::Full => Some(true),
             }
         };
 
@@ -13392,12 +13382,12 @@ mod tests {
         // Pop one mode using Handler trait
         Handler::pop_keyboard_modes(&mut term, 1);
         assert_eq!(term.keyboard_mode_idx, 1);
-        assert_eq!(term.keyboard_mode_stack[2], KeyboardModes::NO_MODE.bits()); // Should be cleared
+        assert_eq!(term.keyboard_mode_stack[2], KeyboardModes::NO_MODE.bits());
 
         // Pop remaining mode
         Handler::pop_keyboard_modes(&mut term, 1);
         assert_eq!(term.keyboard_mode_idx, 0);
-        assert_eq!(term.keyboard_mode_stack[1], KeyboardModes::NO_MODE.bits()); // Should be cleared
+        assert_eq!(term.keyboard_mode_stack[1], KeyboardModes::NO_MODE.bits());
     }
 
     #[test]
@@ -13424,7 +13414,7 @@ mod tests {
 
         // Push one more - should wrap around
         Handler::push_keyboard_mode(&mut term, KeyboardModes::REPORT_EVENT_TYPES);
-        assert_eq!(term.keyboard_mode_idx, 1); // Should wrap to 1
+        assert_eq!(term.keyboard_mode_idx, 1);
         assert_eq!(
             term.keyboard_mode_stack[1],
             KeyboardModes::REPORT_EVENT_TYPES.bits()
@@ -13631,7 +13621,7 @@ mod tests {
         // With wraparound logic, index should wrap to max-1
         let expected_idx = (0_usize.wrapping_sub(1)) % KEYBOARD_MODE_STACK_MAX_DEPTH;
         assert_eq!(term.keyboard_mode_idx, expected_idx);
-        assert_eq!(term.keyboard_mode_stack[0], KeyboardModes::NO_MODE.bits()); // Should be cleared
+        assert_eq!(term.keyboard_mode_stack[0], KeyboardModes::NO_MODE.bits());
     }
 
     #[test]
@@ -13769,9 +13759,7 @@ mod tests {
             events
                 .borrow()
                 .iter()
-                .filter(
-                    |e| matches!(e, RioEvent::CurrentDirectoryChanged(route) if *route == 7),
-                )
+                .filter(|e| matches!(e, RioEvent::CurrentDirectoryChanged(route) if *route == 7))
                 .count()
         };
 
@@ -13856,7 +13844,8 @@ mod tests {
             term.mode().contains(Mode::REPORT_ALL_KEYS_AS_ESC),
             "mode() should contain REPORT_ALL_KEYS_AS_ESC after push"
         );
-        assert!(!term.mode().contains(Mode::DISAMBIGUATE_ESC_CODES),
+        assert!(
+            !term.mode().contains(Mode::DISAMBIGUATE_ESC_CODES),
             "mode() should not contain DISAMBIGUATE_ESC_CODES after pushing different mode"
         );
 
@@ -14179,11 +14168,11 @@ mod tests {
         let mut cw = new_term(4, 3);
         cw.input('a');
         cw.input('a');
-        cw.input('\u{5BBD}'); // Wide at 2, Spacer at 3
-        cw.input('b'); // wraps; WRAPLINE lands on the spacer at (0,3)
+        cw.input('\u{5BBD}');
+        cw.input('b');
         assert!(cw.grid[Line(0)][Column(3)].wrapline());
         cw.goto(Line(0), Column(2));
-        cw.erase_chars(Column(1)); // blank the lead; sweep repairs the spacer
+        cw.erase_chars(Column(1));
         assert_eq!(cw.grid[Line(0)][Column(3)].wide(), Wide::Narrow);
         assert!(cw.grid[Line(0)][Column(3)].wrapline());
     }
@@ -14194,7 +14183,7 @@ mod tests {
         use crate::performer::handler::Handler;
         // Above: cursor on the lead → clears [..=0], strands the spacer.
         let mut cw = new_term(6, 3);
-        cw.input('\u{5BBD}'); // Wide at 0, Spacer at 1
+        cw.input('\u{5BBD}');
         cw.goto(Line(0), Column(0));
         cw.clear_screen(ClearMode::Above);
         assert_eq!(cw.grid[Line(0)][Column(1)].wide(), Wide::Narrow);
@@ -14202,7 +14191,7 @@ mod tests {
         // Below: cursor on the spacer → clears [2..], strands the lead.
         let mut cw = new_term(6, 3);
         cw.input('a');
-        cw.input('\u{5BBD}'); // Wide at 1, Spacer at 2
+        cw.input('\u{5BBD}');
         cw.goto(Line(0), Column(2));
         cw.clear_screen(ClearMode::Below);
         assert_eq!(cw.grid[Line(0)][Column(1)].wide(), Wide::Narrow);
@@ -14218,10 +14207,10 @@ mod tests {
         cw.input('a');
         cw.input('a');
         cw.input('a');
-        cw.input('\u{5BBD}'); // no room: LeadingSpacer at (0,3), pair wraps
+        cw.input('\u{5BBD}');
         assert_eq!(cw.grid[Line(0)][Column(3)].wide(), Wide::LeadingSpacer);
         cw.goto(Line(0), Column(0));
-        cw.delete_chars(1); // LeadingSpacer shifts to col 2
+        cw.delete_chars(1);
         assert_eq!(cw.grid[Line(0)][Column(2)].wide(), Wide::Narrow);
     }
 
@@ -14231,9 +14220,9 @@ mod tests {
     fn erase_chars_repairs_split_wide_pair() {
         use crate::performer::handler::Handler;
         let mut cw = new_term(6, 2);
-        cw.input('\u{5BBD}'); // 宽: Wide at 0, Spacer at 1
+        cw.input('\u{5BBD}');
         cw.goto(Line(0), Column(1));
-        cw.erase_chars(Column(1)); // erase just the spacer
+        cw.erase_chars(Column(1));
         assert_eq!(cw.grid[Line(0)][Column(0)].wide(), Wide::Narrow);
         assert_eq!(cw.grid[Line(0)][Column(0)].c(), '\0');
         assert_eq!(cw.grid[Line(0)][Column(1)].wide(), Wide::Narrow);
@@ -14241,9 +14230,9 @@ mod tests {
         // And the mirror case: erase through the lead, strand the spacer.
         let mut cw = new_term(6, 2);
         cw.input('a');
-        cw.input('\u{5BBD}'); // Wide at 1, Spacer at 2
+        cw.input('\u{5BBD}');
         cw.goto(Line(0), Column(0));
-        cw.erase_chars(Column(2)); // erases 'a' + the lead
+        cw.erase_chars(Column(2));
         assert_eq!(cw.grid[Line(0)][Column(2)].wide(), Wide::Narrow);
         assert_eq!(cw.grid[Line(0)][Column(2)].c(), '\0');
     }
@@ -14255,9 +14244,9 @@ mod tests {
         use crate::performer::handler::Handler;
         let mut cw = new_term(6, 2);
         cw.input('a');
-        cw.input('\u{5BBD}'); // a at 0, Wide at 1, Spacer at 2
+        cw.input('\u{5BBD}');
         cw.goto(Line(0), Column(1));
-        cw.delete_chars(1); // deletes the lead; spacer shifts to col 1
+        cw.delete_chars(1);
         assert_eq!(cw.grid[Line(0)][Column(1)].wide(), Wide::Narrow);
         assert_eq!(cw.grid[Line(0)][Column(1)].c(), '\0');
     }
@@ -14269,9 +14258,9 @@ mod tests {
         use crate::performer::handler::Handler;
         let mut cw = new_term(4, 2);
         cw.goto(Line(0), Column(2));
-        cw.input('\u{5BBD}'); // Wide at 2, Spacer at 3
+        cw.input('\u{5BBD}');
         cw.goto(Line(0), Column(0));
-        cw.insert_blank(1); // lead lands at 3, spacer falls off
+        cw.insert_blank(1);
         assert_eq!(cw.grid[Line(0)][Column(3)].wide(), Wide::Narrow);
         assert_eq!(cw.grid[Line(0)][Column(3)].c(), '\0');
     }
@@ -14774,9 +14763,9 @@ mod tests {
     fn clear_line_left_repairs_stranded_spacer() {
         use crate::performer::handler::Handler;
         let mut cw = new_term(6, 2);
-        cw.input('\u{5BBD}'); // Wide at 0, Spacer at 1
+        cw.input('\u{5BBD}');
         cw.goto(Line(0), Column(0));
-        cw.clear_line(LineClearMode::Left); // clears only col 0
+        cw.clear_line(LineClearMode::Left);
         assert_eq!(cw.grid[Line(0)][Column(1)].wide(), Wide::Narrow);
         assert_eq!(cw.grid[Line(0)][Column(1)].c(), '\0');
     }
@@ -14789,7 +14778,7 @@ mod tests {
         let mut cw = new_term(3, 3);
         cw.input('a');
         cw.input('a');
-        cw.input('\u{5BBD}'); // no room: LeadingSpacer at (0,2), pair on row 1
+        cw.input('\u{5BBD}');
         assert_eq!(cw.grid[Line(0)][Column(2)].wide(), Wide::LeadingSpacer);
         cw.goto(Line(1), Column(0));
         cw.clear_line(LineClearMode::All);
@@ -15001,7 +14990,7 @@ mod tests {
     fn mode_2027_variation_selectors() {
         use crate::performer::handler::Handler;
         let mut cw = term_2027(10, 2);
-        cw.input('\u{1F39F}'); // text-presentation default, narrow
+        cw.input('\u{1F39F}');
         assert_eq!(cw.grid[Line(0)][Column(0)].wide(), Wide::Narrow);
         cw.input('\u{FE0F}');
         assert_eq!(cw.grid[Line(0)][Column(0)].wide(), Wide::Wide);
@@ -15009,7 +14998,7 @@ mod tests {
 
         let mut cw = term_2027(10, 2);
         cw.input('a');
-        cw.input('\u{FE0F}'); // 'a' is no emoji base: dropped entirely
+        cw.input('\u{FE0F}');
         assert_eq!(extras_of(&cw, 0, 0), Vec::<char>::new());
         assert!(!cw.grid[Line(0)][Column(0)].has_grapheme());
         assert_eq!(cw.grid.cursor.pos.col, Column(1));
@@ -15051,8 +15040,8 @@ mod tests {
         let mut cw = term_2027(3, 3);
         cw.input('a');
         cw.input('a');
-        cw.input('\u{1F1E7}'); // narrow RI at the last column
-        cw.input('\u{1F1F7}'); // pairs: cluster must go wide → wraps
+        cw.input('\u{1F1E7}');
+        cw.input('\u{1F1F7}');
         assert_eq!(cw.grid[Line(0)][Column(2)].wide(), Wide::LeadingSpacer);
         assert_eq!(cw.grid[Line(1)][Column(0)].c(), '\u{1F1E7}');
         assert_eq!(cw.grid[Line(1)][Column(0)].wide(), Wide::Wide);
@@ -15178,7 +15167,7 @@ mod tests {
         use crate::performer::handler::Handler;
         let mut cw = term_2027(8, 3);
         cw.input('e');
-        cw.reset_damage(); // renderer consumed the frame with the base
+        cw.reset_damage();
 
         cw.input('\u{0301}');
         assert_eq!(extras_of(&cw, 0, 0), ['\u{0301}']);
@@ -15206,7 +15195,7 @@ mod tests {
     fn vs16_widen_records_damage() {
         use crate::performer::handler::Handler;
         let mut cw = term_2027(8, 3);
-        cw.input('\u{2764}'); // text-default heart, narrow
+        cw.input('\u{2764}');
         cw.reset_damage();
 
         cw.input('\u{FE0F}');
@@ -15547,10 +15536,10 @@ mod tests {
         use crate::performer::handler::Handler;
         let mut cw = new_term(8, 3);
         cw.set_private_mode(PrivateMode::new(2027));
-        cw.input('\u{261D}'); // ☝ narrow, valid VS16 base
-        cw.input('\u{1F3FB}'); // skin tone: Extend, width 2 → cluster goes wide
+        cw.input('\u{261D}');
+        cw.input('\u{1F3FB}');
         let col_after_modifier = cw.grid.cursor.pos.col;
-        cw.input('\u{FE0F}'); // last cp is the skin tone → invalid → ignored
+        cw.input('\u{FE0F}');
 
         let cell = cw.grid[Line(0)][Column(0)];
         assert_eq!(cell.c(), '\u{261D}');
@@ -15737,11 +15726,11 @@ mod tests {
         let mut cw = term_2027(3, 3);
         cw.input('a');
         cw.input('a');
-        cw.input('\u{261D}'); // narrow index-up at the last column
-        cw.input('\u{0301}'); // combining mark joins the cluster
+        cw.input('\u{261D}');
+        cw.input('\u{0301}');
         assert_eq!(extras_of(&cw, 0, 2), ['\u{0301}']);
 
-        cw.input('\u{1F3FB}'); // skin tone: width-bearing joiner, widens
+        cw.input('\u{1F3FB}');
 
         assert_eq!(cw.grid[Line(0)][Column(2)].wide(), Wide::LeadingSpacer);
         assert_eq!(cw.grid[Line(1)][Column(0)].c(), '\u{261D}');
@@ -15764,16 +15753,16 @@ mod tests {
         use crate::grapheme_lut::cluster_width;
         use crate::performer::handler::Handler;
         let corpus: &[&[u32]] = &[
-            &[0x61],                     // plain narrow
-            &[0x4E00],                   // plain wide
-            &[0x65, 0x301],              // combining mark
-            &[0x2764, 0xFE0F],           // VS16 widens
-            &[0x231A, 0xFE0E],           // VS15 narrows
-            &[0x31, 0xFE0F, 0x20E3],     // keycap
-            &[0x1F468, 0x200D, 0x1F33E], // ZWJ farmer
-            &[0x1F44D, 0x1F3FB],         // skin tone
-            &[0x1F1E7, 0x1F1F7],         // flag pair
-            &[0x1F39F, 0xFE0F],          // text-default emoji + VS16
+            &[0x61],
+            &[0x4E00],
+            &[0x65, 0x301],
+            &[0x2764, 0xFE0F],
+            &[0x231A, 0xFE0E],
+            &[0x31, 0xFE0F, 0x20E3],
+            &[0x1F468, 0x200D, 0x1F33E],
+            &[0x1F44D, 0x1F3FB],
+            &[0x1F1E7, 0x1F1F7],
+            &[0x1F39F, 0xFE0F],
         ];
         for cps in corpus {
             let mut cw = term_2027(10, 3);

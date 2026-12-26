@@ -32,9 +32,9 @@ fn test_emoji() {
     // Example from the README.
     use super::UnicodeWidthStr;
 
-    assert_eq!(UnicodeWidthStr::width("👩"), 2); // Woman
-    assert_eq!(UnicodeWidthStr::width("🔬"), 2); // Microscope
-    assert_eq!(UnicodeWidthStr::width("👩‍🔬"), 4); // Woman scientist
+    assert_eq!(UnicodeWidthStr::width("👩"), 2);
+    assert_eq!(UnicodeWidthStr::width("🔬"), 2);
+    assert_eq!(UnicodeWidthStr::width("👩‍🔬"), 4);
 }
 
 #[test]

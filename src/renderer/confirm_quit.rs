@@ -33,30 +33,22 @@ impl ConfirmQuit {
             return;
         }
 
+        let (box_x, box_y, box_w, box_h) = Self::box_rect(dimensions);
+        sugarloaf.rect(None, box_x, box_y, box_w, box_h, [0.0, 0.0, 0.0, 1.0], 0.0, 20);
+        Self::draw_labels(sugarloaf, box_x + 12.0, box_y + 8.0);
+    }
+
+    fn box_rect(dimensions: (f32, f32, f32)) -> (f32, f32, f32, f32) {
         let (width, height, scale) = dimensions;
-        let win_w = width / scale;
-        let win_h = height / scale;
-
         let full_text = format!("{}  {}  /  {}", HEADING, CONFIRM, DISMISS);
-        let padding_x = 12.0;
-        let padding_y = 6.0;
-        let text_h = 16.0;
-        let box_w = full_text.len() as f32 * 7.5 + padding_x * 2.0;
-        let box_h = text_h + padding_y * 2.0;
-        let box_x = (win_w - box_w) / 2.0;
-        let box_y = (win_h - box_h) / 2.0;
+        let box_w = full_text.len() as f32 * 7.5 + 24.0;
+        let box_h = 28.0;
+        let box_x = (width / scale - box_w) / 2.0;
+        let box_y = (height / scale - box_h) / 2.0;
+        (box_x, box_y, box_w, box_h)
+    }
 
-        sugarloaf.rect(
-            None,
-            box_x,
-            box_y,
-            box_w,
-            box_h,
-            [0.0, 0.0, 0.0, 1.0],
-            0.0,
-            20,
-        );
-
+    fn draw_labels(sugarloaf: &mut Sugarloaf, text_x: f32, text_y: f32) {
         let heading_opts = DrawOpts {
             font_size: 13.0,
             color: [255, 255, 255, 255],
@@ -67,10 +59,6 @@ impl ConfirmQuit {
             color: [166, 166, 166, 255],
             ..DrawOpts::default()
         };
-
-        let text_x = box_x + padding_x;
-        let text_y = box_y + padding_y + 2.0;
-
         let ui = sugarloaf.text_mut();
         let heading_w = ui.draw(text_x, text_y, HEADING, &heading_opts);
         ui.draw(

@@ -420,12 +420,8 @@ fn parse_colr<'a>(
     cpal_bytes: &'a [u8],
 ) -> Option<ttf_parser::colr::Table<'a>> {
     const EMPTY_CPAL: [u8; 14] = [
-        0x00, 0x00, // version
-        0x00, 0x00, // numPaletteEntries
-        0x00, 0x01, // numPalettes
-        0x00, 0x00, // numColorRecords
-        0x00, 0x00, 0x00, 0x0E, // colorRecordsArrayOffset
-        0x00, 0x00, // colorRecordIndices[0]
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x0E, 0x00,
+        0x00,
     ];
     let cpal_source: &[u8] = if cpal_bytes.is_empty() {
         &EMPTY_CPAL
@@ -1627,17 +1623,17 @@ mod tests {
         //   coords (deltas, big-endian i16 when not using shorts)
         let strip_bottom = em_top - strip_height;
         let mut v = Vec::new();
-        v.extend_from_slice(&1i16.to_be_bytes()); // numberOfContours
-        v.extend_from_slice(&0i16.to_be_bytes()); // xMin
-        v.extend_from_slice(&strip_bottom.to_be_bytes()); // yMin
-        v.extend_from_slice(&em_top.to_be_bytes()); // xMax
-        v.extend_from_slice(&em_top.to_be_bytes()); // yMax
-        v.extend_from_slice(&3u16.to_be_bytes()); // endPtsOfContours[0] = 3 (4 points)
-        v.extend_from_slice(&0u16.to_be_bytes()); // instructionLength = 0
-        v.extend_from_slice(&[0x01; 4]); // 4 flags, all on-curve, full i16 deltas
-                                         // Points walk the rectangle [0, strip_bottom] → [em_top, strip_bottom]
-                                         // → [em_top, em_top] → [0, em_top]. Deltas from previous point
-                                         // (first delta is from origin (0,0)).
+        v.extend_from_slice(&1i16.to_be_bytes());
+        v.extend_from_slice(&0i16.to_be_bytes());
+        v.extend_from_slice(&strip_bottom.to_be_bytes());
+        v.extend_from_slice(&em_top.to_be_bytes());
+        v.extend_from_slice(&em_top.to_be_bytes());
+        v.extend_from_slice(&3u16.to_be_bytes());
+        v.extend_from_slice(&0u16.to_be_bytes());
+        v.extend_from_slice(&[0x01; 4]);
+        // Points walk the rectangle [0, strip_bottom] → [em_top, strip_bottom]
+        // → [em_top, em_top] → [0, em_top]. Deltas from previous point
+        // (first delta is from origin (0,0)).
         let xs = [0i16, em_top, 0, -em_top];
         let ys = [strip_bottom, 0, strip_height, 0];
         for x in &xs {
@@ -1965,8 +1961,8 @@ mod tests {
         let mut colr = build_colr_v1(&[0]);
         // Point the base record (at 40) past the list, at PaintGlyph.
         colr[40..44].copy_from_slice(&10u32.to_be_bytes());
-        colr.extend_from_slice(&[10, 0, 0, 6, 0, 0]); // PaintGlyph(gid 0)
-        colr.extend_from_slice(&[2, 0xFF, 0xFF, 0x40, 0x00]); // PaintSolid(fg)
+        colr.extend_from_slice(&[10, 0, 0, 6, 0, 0]);
+        colr.extend_from_slice(&[2, 0xFF, 0xFF, 0x40, 0x00]);
         colr
     }
 
@@ -1977,15 +1973,15 @@ mod tests {
         // clockwise, the foreground fading from opaque to transparent.
         let mut colr = build_colr_v1(&[0]);
         colr[40..44].copy_from_slice(&10u32.to_be_bytes());
-        colr.extend_from_slice(&[10, 0, 0, 6, 0, 0]); // PaintGlyph(gid 0)
-        colr.extend_from_slice(&[8, 0, 0, 12]); // PaintSweepGradient, ColorLine at +12
-        colr.extend_from_slice(&175i16.to_be_bytes()); // centre x
-        colr.extend_from_slice(&175i16.to_be_bytes()); // centre y
-        colr.extend_from_slice(&0u16.to_be_bytes()); // start 0°
-        colr.extend_from_slice(&0x4000u16.to_be_bytes()); // end 180°
-        colr.extend_from_slice(&[0, 0, 2]); // ColorLine: pad, 2 stops
-        colr.extend_from_slice(&[0x00, 0x00, 0xFF, 0xFF, 0x40, 0x00]); // 0: fg, alpha 1
-        colr.extend_from_slice(&[0x40, 0x00, 0xFF, 0xFF, 0x00, 0x00]); // 1: fg, alpha 0
+        colr.extend_from_slice(&[10, 0, 0, 6, 0, 0]);
+        colr.extend_from_slice(&[8, 0, 0, 12]);
+        colr.extend_from_slice(&175i16.to_be_bytes());
+        colr.extend_from_slice(&175i16.to_be_bytes());
+        colr.extend_from_slice(&0u16.to_be_bytes());
+        colr.extend_from_slice(&0x4000u16.to_be_bytes());
+        colr.extend_from_slice(&[0, 0, 2]);
+        colr.extend_from_slice(&[0x00, 0x00, 0xFF, 0xFF, 0x40, 0x00]);
+        colr.extend_from_slice(&[0x40, 0x00, 0xFF, 0xFF, 0x00, 0x00]);
         let r = rasterize(
             &[glyf_box(0, 0, 350, 350)],
             &colr,
@@ -2034,7 +2030,7 @@ mod tests {
         // An empty wrapper base glyph painting layer glyph 1, no ClipList.
         let glyphs = [Vec::new(), glyf_box(70, 0, 280, 350)];
         let mut colr = colr_v1_foreground();
-        colr[49] = 1; // PaintGlyph's glyph id
+        colr[49] = 1;
         let draw = |layout: &GlyphLayout| {
             rasterize(
                 &glyphs,
@@ -2068,7 +2064,7 @@ mod tests {
         hinted.insert(14, 0x00);
         let glyphs = [hinted, glyf_box(70, 0, 280, 350)];
         let mut colr = colr_v1_foreground();
-        colr[49] = 1; // PaintGlyph's glyph id
+        colr[49] = 1;
         let r = rasterize(
             &glyphs,
             &colr,
@@ -2198,7 +2194,7 @@ mod tests {
         let p2 = (100.0, 20.0);
 
         // Skrifa-style: project (P1-P0) onto perpendicular of (P2-P0).
-        let perp_x = p2.1 - p0.1; // (dy, -dx) rotation of P0→P2
+        let perp_x = p2.1 - p0.1;
         let perp_y = -(p2.0 - p0.0);
         let b = (p1.0 - p0.0, p1.1 - p0.1);
         let perp_len_sq = perp_x * perp_x + perp_y * perp_y;
@@ -2228,7 +2224,7 @@ mod tests {
         // exactly.
         let p0 = (0.0, 0.0);
         let p2 = (10.0, 0.0);
-        let p1 = (0.0, 5.0); // perpendicular to x-axis at origin
+        let p1 = (0.0, 5.0);
         let (p3x, p3y) = project_p3(p0, p1, p2).unwrap();
         assert!((p3x - p1.0).abs() < 1e-6);
         assert!((p3y - p1.1).abs() < 1e-6);
@@ -2271,10 +2267,7 @@ mod tests {
         // GID 0 is empty (.notdef), GID 1 has outline bytes — the
         // subsetted-Nabla case. Must return 1, not 0.
         let colr = build_colr_v1(&[0, 1]);
-        let glyphs: Vec<Vec<u8>> = vec![
-            vec![],              // GID 0: empty
-            vec![0xA, 0xB, 0xC], // GID 1: has bytes
-        ];
+        let glyphs: Vec<Vec<u8>> = vec![vec![], vec![0xA, 0xB, 0xC]];
         assert_eq!(first_base_glyph_id(&colr, &glyphs), Some(1));
     }
 
@@ -2282,7 +2275,7 @@ mod tests {
     fn first_base_glyph_id_honours_record_order() {
         // All GIDs non-empty → returns the first one.
         let colr = build_colr_v1(&[3, 1, 7]);
-        let glyphs: Vec<Vec<u8>> = vec![vec![1]; 10]; // GID 0..9 all non-empty
+        let glyphs: Vec<Vec<u8>> = vec![vec![1]; 10];
         assert_eq!(first_base_glyph_id(&colr, &glyphs), Some(3));
     }
 

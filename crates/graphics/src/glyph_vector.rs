@@ -1754,20 +1754,20 @@ mod tests {
     #[test]
     fn gradient_errors_reject_the_payload() {
         for colour in [
-            "lin(0 0 24 0 / 0 fg)",                         // one stop
-            "lin(0 0 24 / 0 fg / 1 fg)",                    // three coordinates
-            "lin(0 0 24 0 / 0 fg / 1 fg",                   // unclosed
-            "lin(0 0 24 0 / 0.6 fg / 0.4 fg)",              // offsets go back
-            "lin(0 0 24 0 / 0 fg / 1.5 fg)",                // offset past 1
-            "lin(0 0 24 0 / 0 fg / 1 red)",                 // named colour
-            "lin(0 0 24 0 / 0 fg / 1 lin(0 0 1 1 / 0 fg))", // gradient stop
-            "lin(0 0 24 0 / 0fg / 1 fg)",                   // no space
-            "lin(0 0 24 0 sideways / 0 fg / 1 fg)",         // unknown spread
-            "lin(0 0 24 0 m 1 0 0 1 0 / 0 fg / 1 fg)",      // short matrix
-            "lin(0 0 24 0 m 1 2 2 4 0 0 / 0 fg / 1 fg)",    // not invertible
-            "rad(0 0 -1 0 0 4 / 0 fg / 1 fg)",              // negative radius
-            "rad(0 0 0 0 0 4 0 / 0 fg / 1 fg)",             // extra coordinate
-            "con(0 0 24 0 / 0 fg / 1 fg)",                  // unknown kind
+            "lin(0 0 24 0 / 0 fg)",
+            "lin(0 0 24 / 0 fg / 1 fg)",
+            "lin(0 0 24 0 / 0 fg / 1 fg",
+            "lin(0 0 24 0 / 0.6 fg / 0.4 fg)",
+            "lin(0 0 24 0 / 0 fg / 1.5 fg)",
+            "lin(0 0 24 0 / 0 fg / 1 red)",
+            "lin(0 0 24 0 / 0 fg / 1 lin(0 0 1 1 / 0 fg))",
+            "lin(0 0 24 0 / 0fg / 1 fg)",
+            "lin(0 0 24 0 sideways / 0 fg / 1 fg)",
+            "lin(0 0 24 0 m 1 0 0 1 0 / 0 fg / 1 fg)",
+            "lin(0 0 24 0 m 1 2 2 4 0 0 / 0 fg / 1 fg)",
+            "rad(0 0 -1 0 0 4 / 0 fg / 1 fg)",
+            "rad(0 0 0 0 0 4 0 / 0 fg / 1 fg)",
+            "con(0 0 24 0 / 0 fg / 1 fg)",
         ] {
             assert_eq!(
                 layer(&format!("fill=nonzero,{colour}:M0 0h4v4z")),
@@ -1893,11 +1893,11 @@ mod tests {
             Some([1.0, 0.0, 0.0, 1.0, 2.0, 2.0])
         );
         for header in [
-            "fill=nonzero,fg,m 1 0 0 0 0 0",   // not invertible
-            "fill=nonzero,fg,m 1 0 0 1 0",     // five numbers
-            "fill=nonzero,fg,m 1 0 0 1 0 0 x", // trailing text
-            "fill=nonzero,fg,1 0 0 1 0 0",     // no m
-            "fill=nonzero,fg,",                // empty
+            "fill=nonzero,fg,m 1 0 0 0 0 0",
+            "fill=nonzero,fg,m 1 0 0 1 0",
+            "fill=nonzero,fg,m 1 0 0 1 0 0 x",
+            "fill=nonzero,fg,1 0 0 1 0 0",
+            "fill=nonzero,fg,",
         ] {
             assert_eq!(
                 layer(&format!("{header}:M0 0h4v4z")),
@@ -2017,7 +2017,7 @@ mod tests {
         );
 
         // Closing counts the segment back to the start.
-        let square = "M0 0h24v24h-24z"; // 96 units
+        let square = "M0 0h24v24h-24z";
         let squares = |n: usize| format!("fill=nonzero,fg:{}", square.repeat(n));
         assert!(layer(&squares(16)).is_ok());
         assert_eq!(layer(&squares(17)), Err(VectorError::TooLarge));
@@ -2331,10 +2331,10 @@ mod tests {
         };
         for m in [
             "4096 0 0 4096 0 0",
-            "0.000244140625 0 0 0.000244140625 0 0", // 1/4096
-            "0 1 -1 0 0 0",                          // a quarter turn
-            "1 0 0 -1 0 24",                         // a flip
-            "0.29 0 0 59 0 0",                       // the emoji extremes
+            "0.000244140625 0 0 0.000244140625 0 0",
+            "0 1 -1 0 0 0",
+            "1 0 0 -1 0 24",
+            "0.29 0 0 59 0 0",
         ] {
             assert!(grad(m).is_ok(), "gradient {m}");
             if m != "4096 0 0 4096 0 0" {
@@ -2344,10 +2344,10 @@ mod tests {
         for m in [
             "4097 0 0 1 0 0",
             "0.0002 0 0 1 0 0",
-            "1e-30 0 0 1e-30 0 0", // invertible, but coordinates of 1e30
-            "1 0 0 0 0 0",         // singular
-            "1 1 1 1 0 0",         // singular, every entry non-zero
-            "3000 3000 0 1 0 0",   // a shear past the stretch cap
+            "1e-30 0 0 1e-30 0 0",
+            "1 0 0 0 0 0",
+            "1 1 1 1 0 0",
+            "3000 3000 0 1 0 0",
         ] {
             assert_eq!(with(m), Err(VectorError::Malformed), "layer {m}");
             assert_eq!(grad(m), Err(VectorError::Malformed), "gradient {m}");

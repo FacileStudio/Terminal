@@ -218,7 +218,7 @@ pub(crate) struct PlatformSpecificEventLoopAttributes {
 impl Default for PlatformSpecificEventLoopAttributes {
     fn default() -> Self {
         Self {
-            activation_policy: Default::default(), // Regular
+            activation_policy: Default::default(),
             default_menu: true,
             activate_ignoring_other_apps: true,
         }
@@ -512,7 +512,6 @@ impl<T> EventLoopProxy<T> {
             .send(event)
             .map_err(|mpsc::SendError(x)| EventLoopClosed(x))?;
         unsafe {
-            // let the main thread know there's a new event
             CFRunLoopSourceSignal(self.source);
             let rl = CFRunLoopGetMain();
             CFRunLoopWakeUp(rl);

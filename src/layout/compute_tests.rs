@@ -72,7 +72,7 @@ fn assert_rows_fit(
         Margin::all(0.0),
         scale,
     );
-    let _ = line_height_mod; // line_height already baked into `dimensions.height`.
+    let _ = line_height_mod;
 
     let actual_line_height =
         renderer_line_height(ascent, descent, leading, line_height_mod, scale);
@@ -373,7 +373,7 @@ fn test_context_dimension_update_dimensions() {
         scale: 1.0,
     };
     cd.update_dimensions(new_dims, cell_for(new_dims));
-    assert_eq!(cd.lines, 12); // 825/66 = 12.5 → 12
+    assert_eq!(cd.lines, 12);
 }
 
 // Divider proportions through the grid itself: a moved divider keeps
@@ -1476,10 +1476,10 @@ mod grid {
         let mut grid = grid(1.0);
         let a = grid.current;
         let b = split(&mut grid, true);
-        let d = split(&mut grid, false); // under b
+        let d = split(&mut grid, false);
         grid.current = a;
-        let c = split(&mut grid, false); // under a
-                                         // Rows: a | b  then  c | d. Top row first.
+        let c = split(&mut grid, false);
+        // Rows: a | b  then  c | d. Top row first.
         let expected = [a, b, c, d];
         grid.current = a;
         for &want in &expected[1..] {
@@ -1713,7 +1713,7 @@ mod grid {
         let mut grid = grid(1.0);
         let a = grid.current;
         let b = split(&mut grid, true);
-        let d = split(&mut grid, false); // under b
+        let d = split(&mut grid, false);
         let route_d = grid.inner[&d].val.route_id;
         let (_, avail_h) = available(&grid);
 

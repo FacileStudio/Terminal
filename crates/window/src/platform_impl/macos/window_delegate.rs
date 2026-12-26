@@ -1007,7 +1007,6 @@ impl WindowDelegate {
         } else {
             self.window()
                 .setBackgroundColor(Some(&self.ivars().background_color.borrow()));
-            // .setBackgroundColor(Some(&NSColor::blackColor()));
         }
     }
 

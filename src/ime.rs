@@ -19,7 +19,6 @@ impl Ime {
         if is_enabled {
             self.enabled = is_enabled
         } else {
-            // Clear state when disabling IME.
             *self = Default::default();
         }
     }
@@ -74,16 +73,12 @@ mod tests {
 
     #[test]
     fn preedit_new_clamps_byte_offset() {
-        // Intra-char offsets pass through verbatim: the layout snaps
-        // them to the containing cluster and never slices on them.
         let preedit = Preedit::new("啊a".to_string(), PreeditCursor::Byte(1));
         assert_eq!(preedit.cursor, PreeditCursor::Byte(1));
         let preedit = Preedit::new("啊a".to_string(), PreeditCursor::Byte(3));
         assert_eq!(preedit.cursor, PreeditCursor::Byte(3));
-        // Past-the-end offsets clamp to the length.
         let preedit = Preedit::new("啊a".to_string(), PreeditCursor::Byte(9));
         assert_eq!(preedit.cursor, PreeditCursor::Byte(4));
-        // A hidden caret stays hidden.
         let preedit = Preedit::new("啊a".to_string(), PreeditCursor::Hidden);
         assert_eq!(preedit.cursor, PreeditCursor::Hidden);
     }

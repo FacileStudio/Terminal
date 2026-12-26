@@ -16,20 +16,12 @@ fn main() -> std::io::Result<()> {
     process.writer().write_all(b"ls\n").unwrap();
     process.writer().write_all(b"echo 1\n").unwrap();
 
-    // let mut reader = BufReader::new(process);
-    // let mut stream = BufWriter::new(process_w);
-    // let mut line = String::new();
-    // let reader = BufReader::new(process);
-    // for output in reader.chars() {
     //     println!("{:?}", output);
-    // }
 
     // println!("{:?}", stream);
-    // let mut reader = BufReader::new(process);
     // loop {
     //     let _len = reader.read_line(&mut line);
     //     println!("> {:?}", line);
-    // }
 
     let reader = BufReader::new(process);
     for bs in reader.bytes() {

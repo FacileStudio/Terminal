@@ -11,6 +11,30 @@ struct Logger {
     color: bool,
 }
 
+fn format_console_line(
+    color: bool,
+    secs: u64,
+    micros: u32,
+    record: &Record,
+    message: &str,
+) -> String {
+    let level = record.level();
+    if !color {
+        return format!("[{secs}.{micros:06}s] {level:>5} {}: {message}\n", record.target());
+    }
+    let ansi = match level {
+        Level::Error => "31",
+        Level::Warn => "33",
+        Level::Info => "32",
+        Level::Debug => "34",
+        Level::Trace => "35",
+    };
+    format!(
+        "\x1b[2m[{secs}.{micros:06}s]\x1b[0m \x1b[{ansi}m{level:>5}\x1b[0m \x1b[2m{}:\x1b[0m {message}\n",
+        record.target()
+    )
+}
+
 impl Log for Logger {
     fn enabled(&self, metadata: &Metadata) -> bool {
         metadata.level() <= self.level
@@ -22,32 +46,15 @@ impl Log for Logger {
         }
         let elapsed = self.start.elapsed();
         let (secs, micros) = (elapsed.as_secs(), elapsed.subsec_micros());
-        let level = record.level();
         let message = record.args().to_string();
 
-        let line = if self.color {
-            let color = match level {
-                Level::Error => "31",
-                Level::Warn => "33",
-                Level::Info => "32",
-                Level::Debug => "34",
-                Level::Trace => "35",
-            };
-            format!(
-                "\x1b[2m[{secs}.{micros:06}s]\x1b[0m \x1b[{color}m{level:>5}\x1b[0m \x1b[2m{}:\x1b[0m {message}\n",
-                record.target()
-            )
-        } else {
-            format!(
-                "[{secs}.{micros:06}s] {level:>5} {}: {message}\n",
-                record.target()
-            )
-        };
+        let line = format_console_line(self.color, secs, micros, record, &message);
         let _ = std::io::stdout().lock().write_all(line.as_bytes());
 
         if let Some(file) = &self.file {
             let line = format!(
-                "[{secs}.{micros:06}s] {level:>5} {}:{}: {message}\n",
+                "[{secs}.{micros:06}s] {:>5} {}:{}: {message}\n",
+                record.level(),
                 record.file().unwrap_or("?"),
                 record.line().unwrap_or(0)
             );

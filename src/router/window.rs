@@ -189,7 +189,6 @@ pub fn configure_window(winit_window: &Window, config: &Config) {
     winit_window.set_ime_allowed(true);
 
     // TODO: Update ime position based on cursor
-    // winit_window.set_ime_cursor_area(terminal_window::dpi::PhysicalPosition::new(500.0, 500.0), terminal_window::dpi::LogicalSize::new(400, 400));
 
     // This will ignore diacritical marks and accent characters from
     // being processed as received characters. Instead, the input
@@ -218,9 +217,11 @@ pub fn configure_window(winit_window: &Window, config: &Config) {
                 "ctrl" | "control" => mask |= ModifiersState::CONTROL,
                 "alt" | "option" => mask |= ModifiersState::ALT,
                 "super" | "cmd" | "command" => mask |= ModifiersState::SUPER,
-                other => log::warn!(
-                    "ignoring unknown forward-to-ime-modifier-mask value: {other:?}"
-                ),
+                other => {
+                    log::warn!(
+                        "ignoring unknown forward-to-ime-modifier-mask value: {other:?}"
+                    )
+                }
             }
         }
         winit_window.set_forward_to_ime_modifier_mask(mask);

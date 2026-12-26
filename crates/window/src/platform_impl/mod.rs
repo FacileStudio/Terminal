@@ -7,28 +7,15 @@ use crate::window::Fullscreen as RootFullscreen;
 // input" gate. See module docs for the rationale.
 pub(crate) mod input_rate;
 
-#[cfg(windows_platform)]
-#[path = "windows/mod.rs"]
-mod platform;
 #[cfg(any(x11_platform, wayland_platform))]
 #[path = "linux/mod.rs"]
 mod platform;
 #[cfg(macos_platform)]
 #[path = "macos/mod.rs"]
 mod platform;
-#[cfg(web_platform)]
-#[path = "web/mod.rs"]
-mod platform;
-#[cfg(orbital_platform)]
-#[path = "orbital/mod.rs"]
-mod platform;
 
 pub use self::platform::*;
 
-// Backends of `crate::notification`. Web and Orbital have none.
-#[cfg(windows_platform)]
-#[path = "windows/notification.rs"]
-pub(crate) mod notification;
 #[cfg(any(x11_platform, wayland_platform))]
 #[path = "linux/common/notification.rs"]
 pub(crate) mod notification;
@@ -70,12 +57,5 @@ impl From<Fullscreen> for RootFullscreen {
     }
 }
 
-#[cfg(all(
-    not(windows_platform),
-    not(macos_platform),
-    not(x11_platform),
-    not(wayland_platform),
-    not(web_platform),
-    not(orbital_platform),
-))]
-compile_error!("The platform you're compiling for is not supported by winit");
+#[cfg(all(not(macos_platform), not(x11_platform), not(wayland_platform),))]
+compile_error!("Only macOS and Linux (Wayland/X11) platforms are supported");

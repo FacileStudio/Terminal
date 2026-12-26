@@ -61,12 +61,20 @@ impl FiltersBrush {
                                 None,
                             ) {
                                 Ok(f) => self.filter_chains.push(f),
-                                Err(e) => log::error!("Failed to load builtin filter {}: {}", configured_filter, e),
+                                Err(e) => log::error!(
+                                    "Failed to load builtin filter {}: {}",
+                                    configured_filter,
+                                    e
+                                ),
                             }
-                        },
+                        }
                         Err(e) => {
-                            log::error!("Failed to build shader preset from builtin filter {}: {}", configured_filter, e)
-                        },
+                            log::error!(
+                                "Failed to build shader preset from builtin filter {}: {}",
+                                configured_filter,
+                                e
+                            )
+                        }
                     }
                 }
                 _ => {

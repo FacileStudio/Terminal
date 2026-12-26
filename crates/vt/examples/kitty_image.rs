@@ -6,11 +6,11 @@
 //!
 //! Run: `cargo run -p terminal-vt --example kitty_image`
 
+use std::sync::{Arc, Mutex};
 use terminal_vt::ansi::CursorShape;
 use terminal_vt::crosswords::{Crosswords, CrosswordsSize};
 use terminal_vt::event::{EventListener, RioEvent, WindowId};
 use terminal_vt::performer::handler::Processor;
-use std::sync::{Arc, Mutex};
 
 /// Records (image_id, width, height, byte-len) for every kitty image emitted.
 #[derive(Clone, Default)]

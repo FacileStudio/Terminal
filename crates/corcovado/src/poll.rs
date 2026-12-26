@@ -96,15 +96,10 @@ use std::{mem, ops};
 // use std::net::{TcpStream, TcpListener, SocketAddr};
 //
 // // Bind a server socket to connect to.
-// let addr: SocketAddr = "127.0.0.1:0".parse()?;
-// let server = TcpListener::bind(&addr)?;
 //
 // // Construct a new `Poll` handle as well as the `Events` we'll store into
-// let poll = Poll::new()?;
-// let mut events = Events::with_capacity(1024);
 //
 // // Connect the stream
-// let stream = TcpStream::connect(&server.local_addr()?)?;
 //
 // // Register the stream with `Poll`
 // poll.register(&stream, Token(0), Ready::readable() | Ready::writable(), PollOpt::edge())?;
@@ -121,7 +116,6 @@ use std::{mem, ops};
 //             return Ok(());
 //         }
 //     }
-// }
 // #     Ok(())
 // # }
 // #
@@ -272,11 +266,9 @@ use std::{mem, ops};
 // use std::time::Duration;
 // use std::thread;
 //
-// let sock = TcpStream::connect(&"216.58.193.100:80".parse()?)?;
 //
 // thread::sleep(Duration::from_secs(1));
 //
-// let poll = Poll::new()?;
 //
 // // The connect is not guaranteed to have started until it is registered at
 // // this point
@@ -744,15 +736,10 @@ impl Poll {
     // use std::net::TcpStream;
     // use std::time::{Duration, Instant};
     //
-    // let poll = Poll::new()?;
-    // let socket = TcpStream::connect(&"216.58.193.100:80".parse()?)?;
     //
     // // Register the socket with `poll`
     // poll.register(&socket, Token(0), Ready::readable() | Ready::writable(), PollOpt::edge())?;
     //
-    // let mut events = Events::with_capacity(1024);
-    // let start = Instant::now();
-    // let timeout = Duration::from_millis(500);
     //
     // loop {
     //     let elapsed = start.elapsed();
@@ -771,7 +758,6 @@ impl Poll {
     //             return Ok(());
     //         }
     //     }
-    // }
     // #     Ok(())
     // # }
     // #
@@ -835,8 +821,6 @@ impl Poll {
     // use corcovado::{Poll, Ready, PollOpt, Token};
     // use std::net::TcpStream;
     //
-    // let poll = Poll::new()?;
-    // let socket = TcpStream::connect(&"216.58.193.100:80".parse()?)?;
     //
     // // Register the socket with `poll`, requesting readable
     // poll.register(&socket, Token(0), Ready::readable(), PollOpt::edge())?;
@@ -900,18 +884,14 @@ impl Poll {
     // use std::net::TcpStream;
     // use std::time::Duration;
     //
-    // let poll = Poll::new()?;
-    // let socket = TcpStream::connect(&"216.58.193.100:80".parse()?)?;
     //
     // // Register the socket with `poll`
     // poll.register(&socket, Token(0), Ready::readable(), PollOpt::edge())?;
     //
     // poll.deregister(&socket)?;
     //
-    // let mut events = Events::with_capacity(1024);
     //
     // // Set a timeout because this poll should never receive any events.
-    // let n = poll.poll(&mut events, Some(Duration::from_secs(1)))?;
     // assert_eq!(0, n);
     // #     Ok(())
     // # }
@@ -984,9 +964,6 @@ impl Poll {
     // use std::thread;
     //
     // // Bind a server socket to connect to.
-    // let addr: SocketAddr = "127.0.0.1:0".parse()?;
-    // let server = TcpListener::bind(&addr)?;
-    // let addr = server.local_addr()?.clone();
     //
     // // Spawn a thread to accept the socket
     // thread::spawn(move || {
@@ -994,11 +971,8 @@ impl Poll {
     // });
     //
     // // Construct a new `Poll` handle as well as the `Events` we'll store into
-    // let poll = Poll::new()?;
-    // let mut events = Events::with_capacity(1024);
     //
     // // Connect the stream
-    // let stream = TcpStream::connect(&addr)?;
     //
     // // Register the stream with `Poll`
     // poll.register(&stream, Token(0), Ready::readable() | Ready::writable(), PollOpt::edge())?;
@@ -1015,7 +989,6 @@ impl Poll {
     //             return Ok(());
     //         }
     //     }
-    // }
     // #     Ok(())
     // # }
     // #

@@ -317,10 +317,10 @@ impl FontHandle {
 
         let data_ref = unsafe {
             CFDataCreateWithBytesNoCopy(
-                std::ptr::null(), // default allocator for the CFData itself
+                std::ptr::null(),
                 font_bytes.as_ptr(),
                 font_bytes.len() as CFIndex,
-                kCFAllocatorNull, // never free the payload
+                kCFAllocatorNull,
             )
         };
         if data_ref.is_null() {

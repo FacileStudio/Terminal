@@ -296,7 +296,7 @@ mod tests {
 
     #[test]
     fn longer_than_the_row_keeps_the_tail() {
-        let text = "あ".repeat(50); // 100 cells wide
+        let text = "あ".repeat(50);
         let line = layout_at(&text, None, 0, 10).unwrap();
         // 10 clusters dropped: 40 remain (80 cells), flush to col 0.
         assert_eq!(line.start_col, 0);

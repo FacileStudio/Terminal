@@ -92,7 +92,7 @@ extern_methods!(
 );
 
 #[allow(dead_code)]
-#[repr(isize)] // NSInteger
+#[repr(isize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum NSApplicationActivationPolicy {
     NSApplicationActivationPolicyRegular = 0,
@@ -128,7 +128,7 @@ unsafe impl Encode for NSApplicationPresentationOptions {
     const ENCODING: Encoding = NSUInteger::ENCODING;
 }
 
-#[repr(usize)] // NSUInteger
+#[repr(usize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum NSRequestUserAttentionType {
     NSCriticalRequest = 0,

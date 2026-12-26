@@ -28,14 +28,14 @@ pub struct RunUnderline {
 #[repr(C)]
 #[derive(Debug, Clone, Copy, Zeroable, Pod)]
 pub struct QuadInstance {
-    pub pos: [f32; 3],          // top-left x, y + depth (12)
-    pub color: [f32; 4],        // fill / underline color (16)
-    pub uv_rect: [f32; 4],      // [left, top, right, bottom] (16)
-    pub layers: [i32; 2],       // [color_layer, mask_layer] (8)
-    pub size: [f32; 2],         // width, height in pixels (8)
-    pub corner_radii: [f32; 4], // [tl, tr, br, bl] (16)
-    pub underline_style: i32,   // 0=none, 1=regular, 2=dashed, 3=dotted, 4=curly (4)
-    pub clip_rect: [f32; 4],    // [x, y, w, h] physical pixels (16)
+    pub pos: [f32; 3],
+    pub color: [f32; 4],
+    pub uv_rect: [f32; 4],
+    pub layers: [i32; 2],
+    pub size: [f32; 2],
+    pub corner_radii: [f32; 4],
+    pub underline_style: i32,
+    pub clip_rect: [f32; 4],
 }
 
 /// Vertex for non-quad geometry (lines, triangles, arcs).
@@ -146,8 +146,8 @@ impl Batch {
         }
 
         // Calculate the normalized perpendicular vector
-        let nx = -dy / line_length; // Perpendicular vector x component
-        let ny = dx / line_length; // Perpendicular vector y component
+        let nx = -dy / line_length;
+        let ny = dx / line_length;
 
         // Calculate half width
         let half_width = width / 2.0;
@@ -635,12 +635,7 @@ impl BatchManager {
 
     #[inline]
     #[allow(unused)]
-    pub fn add_polygon(
-        &mut self,
-        points: &[(f32, f32)], // Array of (x,y) points defining the polygon
-        depth: f32,
-        color: [f32; 4],
-    ) {
+    pub fn add_polygon(&mut self, points: &[(f32, f32)], depth: f32, color: [f32; 4]) {
         // Need at least 3 points to form a polygon
         if points.len() < 3 {
             return;
@@ -654,11 +649,11 @@ impl BatchManager {
         for i in 1..points.len() - 1 {
             self.add_triangle(
                 first_point.0,
-                first_point.1, // First vertex
+                first_point.1,
                 points[i].0,
-                points[i].1, // Second vertex
+                points[i].1,
                 points[i + 1].0,
-                points[i + 1].1, // Third vertex
+                points[i + 1].1,
                 depth,
                 color,
             );
@@ -795,12 +790,7 @@ impl BatchManager {
             // Draw anti-aliased edges
             // Create a slightly transparent version of the color for edge blending
             let depth = depth - 0.0001;
-            let edge_color = [
-                color[0],
-                color[1],
-                color[2],
-                color[3] * 0.5, // Half opacity for smooth blending
-            ];
+            let edge_color = [color[0], color[1], color[2], color[3] * 0.5];
 
             // Edge width for anti-aliasing (typically 0.5-1.0 pixels)
             let edge_width = 0.5;
@@ -1065,7 +1055,7 @@ impl BatchManager {
                     // Curly underline needs extra height for the wave amplitude
                     // thickness is the actual line width, rect_height includes wave amplitude
                     let stroke = (line_height / 16.).clamp(1.0, 2.0);
-                    let wave_amplitude = stroke * 0.8; // WAVE_HEIGHT_RATIO
+                    let wave_amplitude = stroke * 0.8;
                     let total_height = stroke + wave_amplitude * 2.0;
                     let uy = baseline + underline.offset - wave_amplitude;
                     (4, total_height, uy, stroke)

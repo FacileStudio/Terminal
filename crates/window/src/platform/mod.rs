@@ -6,16 +6,10 @@
 pub mod linux;
 #[cfg(any(macos_platform, docsrs))]
 pub mod macos;
-#[cfg(any(orbital_platform, docsrs))]
-pub mod orbital;
 #[cfg(any(x11_platform, wayland_platform, docsrs))]
 pub mod startup_notify;
 #[cfg(any(wayland_platform, docsrs))]
 pub mod wayland;
-#[cfg(any(web_platform, docsrs))]
-pub mod web;
-#[cfg(any(windows_platform, docsrs))]
-pub mod windows;
 #[cfg(any(x11_platform, docsrs))]
 pub mod x11;
 

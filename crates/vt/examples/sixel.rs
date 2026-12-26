@@ -6,11 +6,11 @@
 //!
 //! Run: `cargo run -p terminal-vt --example sixel`
 
+use std::sync::{Arc, Mutex};
 use terminal_vt::ansi::CursorShape;
 use terminal_vt::crosswords::{Crosswords, CrosswordsSize};
 use terminal_vt::event::{EventListener, RioEvent, WindowId};
 use terminal_vt::performer::handler::Processor;
-use std::sync::{Arc, Mutex};
 
 /// Records (id, width, height, byte-len) for every graphic the terminal emits.
 #[derive(Clone, Default)]

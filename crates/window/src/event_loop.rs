@@ -43,7 +43,7 @@ use crate::window::{CustomCursor, CustomCursorSource, Window, WindowAttributes};
 /// [`Window`]: crate::window::Window
 pub struct EventLoop<T: 'static> {
     pub(crate) event_loop: platform_impl::EventLoop<T>,
-    pub(crate) _marker: PhantomData<*mut ()>, // Not Send nor Sync
+    pub(crate) _marker: PhantomData<*mut ()>,
 }
 
 /// Target that associates windows with an [`EventLoop`].
@@ -52,7 +52,7 @@ pub struct EventLoop<T: 'static> {
 /// your callback.
 pub struct ActiveEventLoop {
     pub(crate) p: platform_impl::ActiveEventLoop,
-    pub(crate) _marker: PhantomData<*mut ()>, // Not Send nor Sync
+    pub(crate) _marker: PhantomData<*mut ()>,
 }
 
 /// Object that allows building the event loop.
@@ -409,7 +409,7 @@ impl ActiveEventLoop {
     /// Returns the list of all the monitors available on the system.
     #[inline]
     pub fn available_monitors(&self) -> impl Iterator<Item = MonitorHandle> {
-        #[allow(clippy::useless_conversion)] // false positive on some platforms
+        #[allow(clippy::useless_conversion)]
         self.p
             .available_monitors()
             .into_iter()

@@ -1,3 +1,5 @@
+use rustc_hash::FxHashMap;
+use std::time::Instant;
 use terminal_backend::ansi::graphics::{
     AtlasPlacement, KittyPlacement, StoredImage, VirtualPlacement,
 };
@@ -9,8 +11,6 @@ use terminal_backend::crosswords::square::Square;
 use terminal_backend::crosswords::{Crosswords, Mode};
 use terminal_backend::event::{EventListener, TerminalDamage};
 use terminal_backend::selection::SelectionRange;
-use rustc_hash::FxHashMap;
-use std::time::Instant;
 
 #[derive(Clone, Copy, Debug)]
 pub enum BackgroundState {

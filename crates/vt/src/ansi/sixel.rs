@@ -179,7 +179,7 @@ impl CommandParser {
                     self.params_position += 1;
                 }
 
-                _ => (), // Ignore unknown bytes.
+                _ => (),
             }
         }
     }

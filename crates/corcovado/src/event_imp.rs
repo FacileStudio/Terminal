@@ -38,7 +38,6 @@ use std::{fmt, io, ops};
 //
 // pub struct MyEvented {
 //     socket: TcpStream,
-// }
 //
 // impl Evented for MyEvented {
 //     fn register(&self, poll: &Poll, token: Token, interest: Ready, opts: PollOpt)
@@ -59,7 +58,6 @@ use std::{fmt, io, ops};
 //         // Delegate the `deregister` call to `socket`
 //         self.socket.deregister(poll)
 //     }
-// }
 // ```
 //
 // Implement `Evented` using [`Registration`] and [`SetReadiness`].
@@ -75,7 +73,6 @@ use std::{fmt, io, ops};
 // pub struct Deadline {
 //     when: Instant,
 //     registration: Registration,
-// }
 //
 // impl Deadline {
 //     pub fn new(when: Instant) -> Deadline {
@@ -100,7 +97,6 @@ use std::{fmt, io, ops};
 //     pub fn is_elapsed(&self) -> bool {
 //         Instant::now() >= self.when
 //     }
-// }
 //
 // impl Evented for Deadline {
 //     fn register(&self, poll: &Poll, token: Token, interest: Ready, opts: PollOpt)
@@ -118,7 +114,6 @@ use std::{fmt, io, ops};
 //     fn deregister(&self, poll: &Poll) -> io::Result<()> {
 //         self.registration.deregister(poll)
 //     }
-// }
 // ```
 pub trait Evented {
     /// Register `self` with the given `Poll` instance.

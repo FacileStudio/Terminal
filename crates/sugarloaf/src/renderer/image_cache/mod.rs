@@ -70,8 +70,8 @@ pub struct AddImage<'a> {
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum ContentType {
-    Mask,  // Alpha mask data (1 channel)
-    Color, // Color data (4 channels)
+    Mask,
+    Color,
 }
 
 impl<'a> AddImage<'a> {

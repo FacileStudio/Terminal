@@ -8,12 +8,12 @@
 
 use crate::context::ContextManager;
 use crate::renderer::helpers::spring::Spring;
-use terminal_backend::event::{EventProxy, ProgressReport, ProgressState};
-use terminal_backend::sugarloaf::text::DrawOpts;
-use terminal_backend::sugarloaf::{Attributes, Sugarloaf};
 use rustc_hash::FxHashMap;
 use std::borrow::Cow;
 use std::time::{Duration, Instant};
+use terminal_backend::event::{EventProxy, ProgressReport, ProgressState};
+use terminal_backend::sugarloaf::text::DrawOpts;
+use terminal_backend::sugarloaf::{Attributes, Sugarloaf};
 
 pub const ISLAND_HEIGHT: f32 = 38.0;
 const PROGRESS_BAR_HEIGHT: f32 = 3.0;
@@ -1224,7 +1224,7 @@ impl Island {
         use terminal_window::keyboard::{Key, NamedKey};
 
         if key_event.state != ElementState::Pressed {
-            return; // consume release events too
+            return;
         }
 
         match &key_event.logical_key {
@@ -2183,7 +2183,7 @@ mod tests {
         // Tab 0 grabbed 10px from its left edge, tabs region spans
         // 0..400 with 100-wide slots.
         island.start_drag(0, 10.0, 50.0);
-        island.update_drag(200.0); // started
+        island.update_drag(200.0);
         let center = island.drag_center(&test_layout()).unwrap();
         assert_eq!(center, 190.0 + 50.0);
 
@@ -2200,7 +2200,7 @@ mod tests {
     fn end_drag_seeds_settle_spring() {
         let mut island = test_island();
         island.start_drag(2, 0.0, 200.0);
-        island.update_drag(250.0); // floating left = 250, slot x = 200
+        island.update_drag(250.0);
         island.end_drag(&test_layout());
         assert!(!island.is_dragging());
         let spring = island.slide_springs.get(&2).unwrap();

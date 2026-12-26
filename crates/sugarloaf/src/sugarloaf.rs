@@ -1160,7 +1160,6 @@ impl Sugarloaf<'_> {
                 // The grid bg pass emits `(0,0,0,0)` for default-bg cells (see
                 // `cell_bg` in `frontends/terminal/src/grid_emit.rs`) and blends
                 // premultiplied-over the cleared color, so the framebuffer alpha
-                // for any cell that didn't get an explicit bg ends up = the clear
                 // alpha. When the user sets `window.opacity < 1` we want the
                 // compositor to treat that cleared color as a translucent overlay
                 // over the desktop.

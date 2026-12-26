@@ -46,7 +46,7 @@ impl fmt::Display for BadIcon {
                      pixels supplied by the `rgba` argument ({pixel_count:?}). For those \
                      dimensions, the expected pixel count is {width_x_height:?}.",
                 )
-            },
+            }
             BadIcon::OsError(e) => write!(f, "OS error when instantiating the icon: {e:?}"),
         }
     }
@@ -65,7 +65,7 @@ pub(crate) struct RgbaIcon {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct NoIcon;
 
-#[allow(dead_code)] // These are not used on every platform
+#[allow(dead_code)]
 mod constructors {
     use super::*;
 

@@ -207,7 +207,7 @@ impl UnixSocket {
             let mut cmsg: Cmsg = mem::zeroed();
             cmsg.hdr.cmsg_len = mem::size_of_val(&cmsg).my_into();
             cmsg.hdr.cmsg_level = libc::SOL_SOCKET;
-            cmsg.hdr.cmsg_type = 1; // SCM_RIGHTS
+            cmsg.hdr.cmsg_type = 1;
             cmsg.data[0] = fd;
             let mut msg: libc::msghdr = mem::zeroed();
             msg.msg_iov = &mut iov;

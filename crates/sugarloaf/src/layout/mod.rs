@@ -42,8 +42,8 @@ pub struct TextDimensions {
 impl Default for TextDimensions {
     fn default() -> Self {
         Self {
-            width: 8.0,   // Reasonable character cell width fallback
-            height: 16.0, // Reasonable character cell height fallback
+            width: 8.0,
+            height: 16.0,
             scale: 1.0,
         }
     }

@@ -134,20 +134,20 @@ mod core_video {
 
     // CVBase.h
 
-    pub type CVTimeFlags = i32; // int32_t
+    pub type CVTimeFlags = i32;
     pub const kCVTimeIsIndefinite: CVTimeFlags = 1 << 0;
 
     #[repr(C)]
     #[derive(Debug, Clone)]
     pub struct CVTime {
-        pub time_value: i64, // int64_t
-        pub time_scale: i32, // int32_t
-        pub flags: i32,      // int32_t
+        pub time_value: i64,
+        pub time_scale: i32,
+        pub flags: i32,
     }
 
     // CVReturn.h
 
-    pub type CVReturn = i32; // int32_t
+    pub type CVReturn = i32;
     pub const kCVReturnSuccess: CVReturn = 0;
 
     // CVDisplayLink.h

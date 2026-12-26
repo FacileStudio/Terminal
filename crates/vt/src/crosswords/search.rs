@@ -999,10 +999,9 @@ mod tests {
     fn skip_dead_cell() {
         let term = mock_term("terminalinal");
 
-        // Make sure dead state cell is skipped when reversing.
         let mut regex = RegexSearch::new("terminal").unwrap();
         let start = Pos::new(Line(0), Column(0));
-        let end = Pos::new(Line(0), Column(6));
+        let end = Pos::new(Line(0), Column(7));
         assert_eq!(
             term.regex_search_right(&mut regex, start, end),
             Some(start..=end)

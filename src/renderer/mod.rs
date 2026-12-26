@@ -150,7 +150,9 @@ fn window_bg_alpha(config: &Config) -> f32 {
     }
 }
 
-pub use terminal_backend::sugarloaf::{atlas_image_key, kitty_image_key, route_image_key};
+pub use terminal_backend::sugarloaf::{
+    atlas_image_key, kitty_image_key, route_image_key,
+};
 
 pub struct Renderer {
     is_game_mode_enabled: bool,
@@ -701,7 +703,7 @@ impl Renderer {
                             // First time: start with cursor visible and set initial timing
                             context.renderable_content.is_blinking_cursor_visible = true;
                             context.renderable_content.last_blink_toggle = Some(now);
-                            false // Don't toggle on first frame
+                            false
                         };
 
                         if should_toggle {

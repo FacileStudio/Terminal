@@ -7,13 +7,13 @@ use crate::crosswords::grid::Scroll;
 use crate::crosswords::pos::{Direction, Pos};
 use crate::crosswords::search::{Match, RegexSearch};
 use crate::error::RioError;
-#[cfg(feature = "terminal-window")]
-use terminal_window::event::Event as RioWindowEvent;
 use std::borrow::Cow;
 use std::collections::VecDeque;
 use std::fmt::Debug;
 use std::fmt::Formatter;
 use std::sync::Arc;
+#[cfg(feature = "terminal-window")]
+use terminal_window::event::Event as RioWindowEvent;
 
 #[cfg(feature = "terminal-window")]
 use terminal_window::event_loop::EventLoopProxy;
@@ -453,11 +453,7 @@ impl Debug for RioEvent {
             RioEvent::GlyphProtocolQuery { route_id, cp } => {
                 write!(f, "GlyphProtocolQuery route {route_id} cp {cp:#x}")
             }
-            RioEvent::GlyphProtocolGraphemeQuery {
-                route_id,
-                cps,
-                one_cell,
-            } => {
+            RioEvent::GlyphProtocolGraphemeQuery { route_id, cps, one_cell } => {
                 write!(
                     f,
                     "GlyphProtocolGraphemeQuery route {route_id} cps {cps:?} one_cell {one_cell}"
@@ -465,11 +461,7 @@ impl Debug for RioEvent {
             }
             RioEvent::Scroll(scroll) => write!(f, "Scroll {scroll:?}"),
             RioEvent::Bell(route_id) => write!(f, "Bell route {route_id}"),
-            RioEvent::CommandFinished {
-                route_id,
-                exit_status,
-                duration,
-            } => write!(
+            RioEvent::CommandFinished { route_id, exit_status, duration } => write!(
                 f,
                 "CommandFinished route {route_id} status {exit_status:?} after {duration:?}"
             ),

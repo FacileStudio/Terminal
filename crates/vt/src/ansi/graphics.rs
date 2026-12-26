@@ -7,10 +7,10 @@ use crate::config::colors::ColorRgb;
 use crate::crosswords::grid::Dimensions;
 use log::debug;
 use parking_lot::Mutex;
-use terminal_graphics::{GraphicData, GraphicId};
 use rustc_hash::FxHashMap;
 use std::mem;
 use std::sync::Arc;
+use terminal_graphics::{GraphicData, GraphicId};
 
 #[derive(Debug, Clone)]
 pub struct UpdateQueues {
@@ -695,7 +695,7 @@ impl Default for Graphics {
             kitty_chunking_state:
                 crate::ansi::kitty_graphics_protocol::KittyGraphicsState::default(),
             total_bytes: 0,
-            total_limit: 320 * 1024 * 1024, // 320MB per kitty spec
+            total_limit: 320 * 1024 * 1024,
             image_timestamps: FxHashMap::default(),
             graphic_sizes: FxHashMap::default(),
             kitty_placements: FxHashMap::default(),
@@ -1148,12 +1148,14 @@ impl Graphics {
         use log::debug;
 
         if self.total_bytes + required_bytes <= self.total_limit {
-            return true; // No eviction needed
+            return true;
         }
 
         let bytes_to_free = (self.total_bytes + required_bytes) - self.total_limit;
-        debug!("Graphics memory: need to evict {} bytes (current: {}, limit: {}, required: {})",
-            bytes_to_free, self.total_bytes, self.total_limit, required_bytes);
+        debug!(
+            "Graphics memory: need to evict {} bytes (current: {}, limit: {}, required: {})",
+            bytes_to_free, self.total_bytes, self.total_limit, required_bytes
+        );
 
         /// Where an eviction candidate lives, so removal touches the
         /// right map. `Pending` is a sixel/iTerm2 atlas graphic in
@@ -1194,7 +1196,6 @@ impl Graphics {
             if let Some(&timestamp) = self.image_timestamps.get(&graphic.id) {
                 let is_used = used_ids.contains(&graphic.id.get());
                 // A used pending graphic has grid cells referencing it
-                // while its pixels haven't reached the renderer yet;
                 // evicting it here would blank those cells permanently
                 // (nothing re-triggers the upload). Prefer briefly
                 // exceeding the byte budget over losing the image.
@@ -1235,7 +1236,7 @@ impl Graphics {
             candidates.push((
                 GraphicId::new(id_as_u64),
                 stored.transmission_time,
-                false, // not displayed (we're on the other screen)
+                false,
                 bytes,
                 CandidateSource::InactiveKitty,
             ));
@@ -1535,7 +1536,7 @@ fn test_graphics_memory_tracking() {
 fn test_graphics_eviction_unused_first() {
     use terminal_graphics::ColorType;
     let mut graphics = Graphics {
-        total_limit: 100_000, // 100KB limit for testing
+        total_limit: 100_000,
         ..Graphics::default()
     };
 
@@ -1558,7 +1559,7 @@ fn test_graphics_eviction_unused_first() {
     };
     graphics.pending.push(graphic1);
     graphics.track_graphic(GraphicId::new(1), pixels1.len());
-    used_ids.insert(1); // Mark as used
+    used_ids.insert(1);
 
     std::thread::sleep(std::time::Duration::from_millis(10));
 
@@ -1596,11 +1597,11 @@ fn test_graphics_eviction_unused_first() {
 fn test_graphics_eviction_oldest_first() {
     use terminal_graphics::ColorType;
     let mut graphics = Graphics {
-        total_limit: 100_000, // 100KB limit
+        total_limit: 100_000,
         ..Graphics::default()
     };
 
-    let used_ids = std::collections::HashSet::new(); // No images used
+    let used_ids = std::collections::HashSet::new();
 
     // Add 3 graphics, all unused
     // Graphic 1: oldest
@@ -1653,7 +1654,7 @@ fn test_graphics_eviction_oldest_first() {
 fn test_graphics_eviction_fails_when_not_enough_space() {
     use terminal_graphics::ColorType;
     let mut graphics = Graphics {
-        total_limit: 100_000, // 100KB limit
+        total_limit: 100_000,
         ..Graphics::default()
     };
 
@@ -1675,7 +1676,7 @@ fn test_graphics_eviction_fails_when_not_enough_space() {
     };
     graphics.pending.push(graphic1);
     graphics.track_graphic(GraphicId::new(1), pixels1.len());
-    used_ids.insert(1); // Mark as used
+    used_ids.insert(1);
 
     // Try to add another 90KB (total would be 180KB, exceeds limit).
     // A used pending graphic must NOT be evicted: its cells reference
@@ -1695,7 +1696,7 @@ fn test_graphics_eviction_fails_when_not_enough_space() {
 fn test_graphics_no_eviction_when_under_limit() {
     use terminal_graphics::ColorType;
     let mut graphics = Graphics {
-        total_limit: 200_000, // 200KB limit
+        total_limit: 200_000,
         ..Graphics::default()
     };
 

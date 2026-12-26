@@ -5,15 +5,8 @@ mod working_dir;
 pub use working_dir::resolve_host_working_dir;
 pub use working_dir::{check_working_dir, in_flatpak, resolve_working_dir};
 
-#[cfg(not(windows))]
 mod unix;
-#[cfg(not(windows))]
 pub use self::unix::*;
-
-#[cfg(windows)]
-pub mod windows;
-#[cfg(windows)]
-pub use self::windows::*;
 
 use std::io;
 

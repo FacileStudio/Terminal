@@ -198,7 +198,7 @@ impl From<NativeKeyCode> for NativeKey {
 }
 
 impl PartialEq<NativeKey> for NativeKeyCode {
-    #[allow(clippy::cmp_owned)] // uses less code than direct match; target is stack allocated
+    #[allow(clippy::cmp_owned)]
     #[inline]
     fn eq(&self, rhs: &NativeKey) -> bool {
         NativeKey::from(*self) == *rhs

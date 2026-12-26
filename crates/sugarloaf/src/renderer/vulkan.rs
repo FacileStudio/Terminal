@@ -474,7 +474,7 @@ impl VulkanRenderer {
                     &[buf.handle()],
                     &[byte_offset],
                 );
-                let _ = needed_bytes; // shut up unused warning
+                let _ = needed_bytes;
                 self.shared.cmd_draw(cmd, 4, 1, 0, 0);
             }
         }

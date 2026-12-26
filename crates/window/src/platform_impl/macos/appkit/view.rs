@@ -92,4 +92,4 @@ extern_methods!(
 );
 
 /// <https://developer.apple.com/documentation/appkit/nstrackingrecttag?language=objc>
-pub type NSTrackingRectTag = NonZeroIsize; // NSInteger, but non-zero!
+pub type NSTrackingRectTag = NonZeroIsize;

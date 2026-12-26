@@ -6,11 +6,12 @@ use terminal_backend::config::Config;
 use terminal_window::window::Theme;
 
 #[inline]
+#[allow(unused_variables)]
 pub fn padding_top_from_config(
     navigation: &Navigation,
     padding_y_top: f32,
-    #[allow(unused)] num_tabs: usize,
-    #[allow(unused)] macos_use_unified_titlebar: bool,
+    num_tabs: usize,
+    macos_use_unified_titlebar: bool,
     decorations: Decorations,
 ) -> f32 {
     let chromeless =
@@ -30,7 +31,8 @@ pub fn padding_top_from_config(
     }
 
     #[cfg(target_os = "macos")]
-    if navigation.mode == terminal_backend::config::navigation::NavigationMode::NativeTab {
+    if navigation.mode == terminal_backend::config::navigation::NavigationMode::NativeTab
+    {
         let additional = if macos_use_unified_titlebar {
             constants::ADDITIONAL_PADDING_Y_ON_UNIFIED_TITLEBAR
         } else {
@@ -43,7 +45,9 @@ pub fn padding_top_from_config(
 }
 
 #[inline]
-pub fn terminal_dimensions(layout: &ContextDimension) -> terminal_backend::event::WindowSize {
+pub fn terminal_dimensions(
+    layout: &ContextDimension,
+) -> terminal_backend::event::WindowSize {
     let width = layout.width - layout.margin.left - layout.margin.right;
     let height = layout.height - layout.margin.top - layout.margin.bottom;
     terminal_backend::event::WindowSize {
@@ -56,20 +60,17 @@ pub fn terminal_dimensions(layout: &ContextDimension) -> terminal_backend::event
 
 #[inline]
 pub fn update_colors_based_on_theme(config: &mut Config, theme_opt: Option<Theme>) {
-    if let Some(theme) = theme_opt {
-        if let Some(adaptive_colors) = &config.adaptive_colors {
-            match theme {
-                Theme::Light => {
-                    if let Some(light_colors) = adaptive_colors.light {
-                        config.colors = light_colors;
-                    }
-                }
-                Theme::Dark => {
-                    if let Some(darkcolors) = adaptive_colors.dark {
-                        config.colors = darkcolors;
-                    }
-                }
-            }
-        }
+    let Some(theme) = theme_opt else {
+        return;
+    };
+    let Some(adaptive_colors) = &config.adaptive_colors else {
+        return;
+    };
+    let themed = match theme {
+        Theme::Light => adaptive_colors.light,
+        Theme::Dark => adaptive_colors.dark,
+    };
+    if let Some(colors) = themed {
+        config.colors = colors;
     }
 }

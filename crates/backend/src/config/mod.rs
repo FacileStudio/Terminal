@@ -460,7 +460,10 @@ impl Config {
         }
     }
 
-    fn load_theme_by_name(theme_dir: &std::path::Path, name: &str) -> Result<Theme, String> {
+    fn load_theme_by_name(
+        theme_dir: &std::path::Path,
+        name: &str,
+    ) -> Result<Theme, String> {
         let path = theme_dir.join(name).with_extension("toml");
         if path.exists() {
             return Config::load_theme(&path);
@@ -494,7 +497,9 @@ impl Config {
                     }
 
                     let theme_dir = config_path.join("themes");
-                    if let Ok(loaded_theme) = Config::load_theme_by_name(&theme_dir, theme) {
+                    if let Ok(loaded_theme) =
+                        Config::load_theme_by_name(&theme_dir, theme)
+                    {
                         decoded.colors = loaded_theme.colors;
                     } else {
                         warn!("failed to load theme: {}", theme);
@@ -503,7 +508,9 @@ impl Config {
                     decoded
                 }
                 Err(err_message) => {
-                    warn!("failure to parse config file, falling back to default...\n{err_message:?}");
+                    warn!(
+                        "failure to parse config file, falling back to default...\n{err_message:?}"
+                    );
                     Config::default()
                 }
             }
@@ -1261,8 +1268,6 @@ mod tests {
         // assert_eq!(
         // result.colors.background,
         // ColorBuilder::from_hex(String::from("#2B3E50"), Format::SRGB0_1)
-        // .unwrap()
-        // .to_wgpu()
         // );
 
         assert_eq!(result.colors.background.0, hex_to_color_arr("#2B3E50"));

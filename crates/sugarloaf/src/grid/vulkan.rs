@@ -1331,8 +1331,8 @@ fn image_copy_region(
 ) -> vk::BufferImageCopy {
     vk::BufferImageCopy::default()
         .buffer_offset(buffer_offset)
-        .buffer_row_length(0) // tightly packed — same as bytes_per_row = w * bpp
-        .buffer_image_height(0) // tightly packed
+        .buffer_row_length(0)
+        .buffer_image_height(0)
         .image_subresource(
             vk::ImageSubresourceLayers::default()
                 .aspect_mask(vk::ImageAspectFlags::COLOR)
@@ -1593,10 +1593,10 @@ fn create_bg_pipeline(
         color_format,
         BG_VERT_SPV,
         BG_FRAG_SPV,
-        &[], // no vertex bindings
+        &[],
         &[],
         vk::PrimitiveTopology::TRIANGLE_LIST,
-        BlendMode::Premultiplied, // bg uses src=SRC_ALPHA
+        BlendMode::Premultiplied,
     )
 }
 
@@ -1663,7 +1663,7 @@ fn create_text_pipeline(
         &bindings,
         &attrs,
         vk::PrimitiveTopology::TRIANGLE_STRIP,
-        BlendMode::PremultipliedOverFromOne, // text fragment returns premultiplied
+        BlendMode::PremultipliedOverFromOne,
     )
 }
 

@@ -5,12 +5,84 @@
 //! bind a compositor key to a regular Rio binding instead.
 
 use crate::event::EventProxy;
-use global_hotkey::{hotkey::HotKey, GlobalHotKeyManager};
+use global_hotkey::{
+    hotkey::{Code, HotKey, Modifiers},
+    GlobalHotKeyManager,
+};
 use terminal_backend::event::{RioEvent, RioEventType};
+
+const LETTERS: [Code; 26] = [
+    Code::KeyA, Code::KeyB, Code::KeyC, Code::KeyD, Code::KeyE, Code::KeyF, Code::KeyG,
+    Code::KeyH, Code::KeyI, Code::KeyJ, Code::KeyK, Code::KeyL, Code::KeyM, Code::KeyN,
+    Code::KeyO, Code::KeyP, Code::KeyQ, Code::KeyR, Code::KeyS, Code::KeyT, Code::KeyU,
+    Code::KeyV, Code::KeyW, Code::KeyX, Code::KeyY, Code::KeyZ,
+];
+
+const DIGITS: [Code; 10] = [
+    Code::Digit0, Code::Digit1, Code::Digit2, Code::Digit3, Code::Digit4,
+    Code::Digit5, Code::Digit6, Code::Digit7, Code::Digit8, Code::Digit9,
+];
+
+const NAMED_KEYS: &[(&str, Code)] = &[
+    ("escape", Code::Escape), ("esc", Code::Escape), ("space", Code::Space),
+    ("enter", Code::Enter), ("return", Code::Enter), ("tab", Code::Tab),
+    ("back", Code::Backspace), ("backspace", Code::Backspace), ("delete", Code::Delete),
+    ("insert", Code::Insert), ("home", Code::Home), ("end", Code::End),
+    ("pageup", Code::PageUp), ("pagedown", Code::PageDown),
+    ("up", Code::ArrowUp), ("down", Code::ArrowDown),
+    ("left", Code::ArrowLeft), ("right", Code::ArrowRight),
+    ("f1", Code::F1), ("f2", Code::F2), ("f3", Code::F3), ("f4", Code::F4),
+    ("f5", Code::F5), ("f6", Code::F6), ("f7", Code::F7), ("f8", Code::F8),
+    ("f9", Code::F9), ("f10", Code::F10), ("f11", Code::F11), ("f12", Code::F12),
+    ("`", Code::Backquote), ("grave", Code::Backquote), ("backquote", Code::Backquote),
+    ("'", Code::Quote), ("quote", Code::Quote),
+    (",", Code::Comma), ("comma", Code::Comma),
+    (".", Code::Period), ("period", Code::Period),
+    ("/", Code::Slash), ("slash", Code::Slash),
+    ("\\", Code::Backslash), ("backslash", Code::Backslash),
+    (";", Code::Semicolon), ("semicolon", Code::Semicolon),
+    ("-", Code::Minus), ("minus", Code::Minus),
+    ("=", Code::Equal), ("equal", Code::Equal),
+    ("[", Code::BracketLeft), ("bracketleft", Code::BracketLeft),
+    ("]", Code::BracketRight), ("bracketright", Code::BracketRight),
+    ("numpadenter", Code::NumpadEnter), ("numpadadd", Code::NumpadAdd),
+    ("numpadsubtract", Code::NumpadSubtract), ("numpadmultiply", Code::NumpadMultiply),
+    ("numpaddivide", Code::NumpadDivide), ("numpaddecimal", Code::NumpadDecimal),
+    ("numpadcomma", Code::NumpadComma), ("numpadequals", Code::NumpadEqual),
+    ("numpad0", Code::Numpad0), ("numpad1", Code::Numpad1), ("numpad2", Code::Numpad2),
+    ("numpad3", Code::Numpad3), ("numpad4", Code::Numpad4), ("numpad5", Code::Numpad5),
+    ("numpad6", Code::Numpad6), ("numpad7", Code::Numpad7), ("numpad8", Code::Numpad8),
+    ("numpad9", Code::Numpad9),
+];
 
 /// Keeps the OS hotkey registrations alive for the app's lifetime.
 pub struct GlobalHotkeys {
     _manager: GlobalHotKeyManager,
+}
+
+fn register_hotkeys(manager: &GlobalHotKeyManager, hotkeys: Vec<(String, HotKey)>) -> bool {
+    let mut registered = false;
+    for (trigger, hotkey) in hotkeys {
+        match manager.register(hotkey) {
+            Ok(()) => {
+                registered = true;
+                log::info!("registered global hotkey: {trigger}");
+            }
+            Err(err) => log::warn!("quake hotkey '{trigger}': {err}"),
+        }
+    }
+    registered
+}
+
+fn listen_hotkey_events(event_proxy: EventProxy) {
+    use global_hotkey::{GlobalHotKeyEvent, HotKeyState};
+    while let Ok(event) = GlobalHotKeyEvent::receiver().recv() {
+        if event.state != HotKeyState::Pressed {
+            continue;
+        }
+        let id = unsafe { terminal_window::window::WindowId::dummy().into() };
+        event_proxy.send_event(RioEventType::Rio(RioEvent::ToggleQuake), id);
+    }
 }
 
 /// Register a system-wide hotkey for every `ToggleQuake` binding.
@@ -36,44 +108,16 @@ pub fn setup(
         return None;
     }
 
-    let manager = match GlobalHotKeyManager::new() {
-        Ok(manager) => manager,
-        Err(err) => {
-            log::warn!("global hotkeys unavailable: {err}");
-            return None;
-        }
-    };
-
-    let mut registered = false;
-    for (trigger, hotkey) in hotkeys {
-        match manager.register(hotkey) {
-            Ok(()) => {
-                registered = true;
-                log::info!("registered global hotkey: {trigger}");
-            }
-            Err(err) => log::warn!("quake hotkey '{trigger}': {err}"),
-        }
-    }
-    if !registered {
+    let manager = GlobalHotKeyManager::new()
+        .map_err(|err| log::warn!("global hotkeys unavailable: {err}"))
+        .ok()?;
+    if !register_hotkeys(&manager, hotkeys) {
         return None;
     }
 
-    // The crate's event receiver is a process-wide channel; one
-    // listener serves every manager, including managers recreated on
-    // config reload.
     static LISTENER: std::sync::Once = std::sync::Once::new();
     LISTENER.call_once(move || {
-        std::thread::spawn(move || {
-            use global_hotkey::{GlobalHotKeyEvent, HotKeyState};
-            while let Ok(event) = GlobalHotKeyEvent::receiver().recv() {
-                if event.state == HotKeyState::Pressed {
-                    event_proxy
-                        .send_event(RioEventType::Rio(RioEvent::ToggleQuake), unsafe {
-                            terminal_window::window::WindowId::dummy().into()
-                        });
-                }
-            }
-        });
+        std::thread::spawn(move || listen_hotkey_events(event_proxy));
     });
 
     Some(GlobalHotkeys { _manager: manager })
@@ -81,7 +125,9 @@ pub fn setup(
 
 /// Triggers for every `ToggleQuake` binding in the config, in the
 /// format `parse_hotkey` accepts.
-pub fn quake_triggers(keys: &[terminal_backend::config::bindings::KeyBinding]) -> Vec<String> {
+pub fn quake_triggers(
+    keys: &[terminal_backend::config::bindings::KeyBinding],
+) -> Vec<String> {
     keys.iter()
         .filter(|binding| binding.action.to_lowercase() == "togglequake")
         .map(|binding| {
@@ -95,11 +141,23 @@ pub fn quake_triggers(keys: &[terminal_backend::config::bindings::KeyBinding]) -
         .collect()
 }
 
+fn parse_key_code(key: &str) -> Result<Code, String> {
+    if let Some((_, code)) = NAMED_KEYS.iter().find(|(name, _)| *name == key) {
+        return Ok(*code);
+    }
+    if key.len() != 1 {
+        return Err(format!("unknown key or modifier '{key}'"));
+    }
+    match key.as_bytes()[0] {
+        b @ b'a'..=b'z' => Ok(LETTERS[(b - b'a') as usize]),
+        b @ b'0'..=b'9' => Ok(DIGITS[(b - b'0') as usize]),
+        _ => Err(format!("unsupported key '{key}'")),
+    }
+}
+
 /// Parse a binding-style trigger ("super+shift+q", "f12") into a
 /// `HotKey`. Accepts the same modifier names as `[bindings]` `with`.
 fn parse_hotkey(trigger: &str) -> Result<HotKey, String> {
-    use global_hotkey::hotkey::{Code, Modifiers};
-
     let lowered = trigger.to_lowercase();
     let mut modifiers = Modifiers::empty();
     let mut code = None;
@@ -110,152 +168,29 @@ fn parse_hotkey(trigger: &str) -> Result<HotKey, String> {
             "ctrl" | "control" => modifiers |= Modifiers::CONTROL,
             "alt" | "option" => modifiers |= Modifiers::ALT,
             "shift" => modifiers |= Modifiers::SHIFT,
-            // The bindings parser accepts "none" as a no-op modifier.
             "none" => {}
-            "escape" | "esc" => code = Some(Code::Escape),
-            "space" => code = Some(Code::Space),
-            "enter" | "return" => code = Some(Code::Enter),
-            "tab" => code = Some(Code::Tab),
-            "back" | "backspace" => code = Some(Code::Backspace),
-            "delete" => code = Some(Code::Delete),
-            "insert" => code = Some(Code::Insert),
-            "home" => code = Some(Code::Home),
-            "end" => code = Some(Code::End),
-            "pageup" => code = Some(Code::PageUp),
-            "pagedown" => code = Some(Code::PageDown),
-            "up" => code = Some(Code::ArrowUp),
-            "down" => code = Some(Code::ArrowDown),
-            "left" => code = Some(Code::ArrowLeft),
-            "right" => code = Some(Code::ArrowRight),
-            "f1" => code = Some(Code::F1),
-            "f2" => code = Some(Code::F2),
-            "f3" => code = Some(Code::F3),
-            "f4" => code = Some(Code::F4),
-            "f5" => code = Some(Code::F5),
-            "f6" => code = Some(Code::F6),
-            "f7" => code = Some(Code::F7),
-            "f8" => code = Some(Code::F8),
-            "f9" => code = Some(Code::F9),
-            "f10" => code = Some(Code::F10),
-            "f11" => code = Some(Code::F11),
-            "f12" => code = Some(Code::F12),
-            "`" | "grave" | "backquote" => code = Some(Code::Backquote),
-            "'" | "quote" => code = Some(Code::Quote),
-            "," | "comma" => code = Some(Code::Comma),
-            "." | "period" => code = Some(Code::Period),
-            "/" | "slash" => code = Some(Code::Slash),
-            "\\" | "backslash" => code = Some(Code::Backslash),
-            ";" | "semicolon" => code = Some(Code::Semicolon),
-            "-" | "minus" => code = Some(Code::Minus),
-            "=" | "equal" => code = Some(Code::Equal),
-            "[" | "bracketleft" => code = Some(Code::BracketLeft),
-            "]" | "bracketright" => code = Some(Code::BracketRight),
-            "numpadenter" => code = Some(Code::NumpadEnter),
-            "numpadadd" => code = Some(Code::NumpadAdd),
-            "numpadsubtract" => code = Some(Code::NumpadSubtract),
-            "numpadmultiply" => code = Some(Code::NumpadMultiply),
-            "numpaddivide" => code = Some(Code::NumpadDivide),
-            "numpaddecimal" => code = Some(Code::NumpadDecimal),
-            "numpadcomma" => code = Some(Code::NumpadComma),
-            "numpadequals" => code = Some(Code::NumpadEqual),
-            "numpad0" => code = Some(Code::Numpad0),
-            "numpad1" => code = Some(Code::Numpad1),
-            "numpad2" => code = Some(Code::Numpad2),
-            "numpad3" => code = Some(Code::Numpad3),
-            "numpad4" => code = Some(Code::Numpad4),
-            "numpad5" => code = Some(Code::Numpad5),
-            "numpad6" => code = Some(Code::Numpad6),
-            "numpad7" => code = Some(Code::Numpad7),
-            "numpad8" => code = Some(Code::Numpad8),
-            "numpad9" => code = Some(Code::Numpad9),
-            key if key.len() == 1 => {
-                let ch = key.chars().next().unwrap();
-                code = Some(match ch {
-                    'a'..='z' => letter_code(ch),
-                    '0'..='9' => digit_code(ch),
-                    _ => return Err(format!("unsupported key '{key}'")),
-                });
-            }
-            other => return Err(format!("unknown key or modifier '{other}'")),
+            other => code = Some(parse_key_code(other)?),
         }
     }
 
     let code = code.ok_or_else(|| "no key in trigger".to_string())?;
-    Ok(HotKey::new(
-        (!modifiers.is_empty()).then_some(modifiers),
-        code,
-    ))
-}
-
-fn letter_code(ch: char) -> global_hotkey::hotkey::Code {
-    use global_hotkey::hotkey::Code::*;
-    match ch {
-        'a' => KeyA,
-        'b' => KeyB,
-        'c' => KeyC,
-        'd' => KeyD,
-        'e' => KeyE,
-        'f' => KeyF,
-        'g' => KeyG,
-        'h' => KeyH,
-        'i' => KeyI,
-        'j' => KeyJ,
-        'k' => KeyK,
-        'l' => KeyL,
-        'm' => KeyM,
-        'n' => KeyN,
-        'o' => KeyO,
-        'p' => KeyP,
-        'q' => KeyQ,
-        'r' => KeyR,
-        's' => KeyS,
-        't' => KeyT,
-        'u' => KeyU,
-        'v' => KeyV,
-        'w' => KeyW,
-        'x' => KeyX,
-        'y' => KeyY,
-        'z' => KeyZ,
-        _ => unreachable!(),
-    }
-}
-
-fn digit_code(ch: char) -> global_hotkey::hotkey::Code {
-    use global_hotkey::hotkey::Code::*;
-    match ch {
-        '0' => Digit0,
-        '1' => Digit1,
-        '2' => Digit2,
-        '3' => Digit3,
-        '4' => Digit4,
-        '5' => Digit5,
-        '6' => Digit6,
-        '7' => Digit7,
-        '8' => Digit8,
-        '9' => Digit9,
-        _ => unreachable!(),
-    }
+    Ok(HotKey::new((!modifiers.is_empty()).then_some(modifiers), code))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use global_hotkey::hotkey::{Code, Modifiers};
 
     #[test]
     fn parse_hotkey_forms() {
         let hk = parse_hotkey("super+shift+q").unwrap();
-        assert_eq!(
-            hk,
-            HotKey::new(Some(Modifiers::SUPER | Modifiers::SHIFT), Code::KeyQ)
-        );
+        assert_eq!(hk, HotKey::new(Some(Modifiers::SUPER | Modifiers::SHIFT), Code::KeyQ));
         let hk = parse_hotkey("control+`").unwrap();
         assert_eq!(hk, HotKey::new(Some(Modifiers::CONTROL), Code::Backquote));
         let hk = parse_hotkey("f12").unwrap();
         assert_eq!(hk, HotKey::new(None, Code::F12));
         assert!(parse_hotkey("super+banana").is_err());
         assert!(parse_hotkey("super+shift").is_err());
-        // Parity with the bindings parser.
         let hk = parse_hotkey("none+f12").unwrap();
         assert_eq!(hk, HotKey::new(None, Code::F12));
         let hk = parse_hotkey("control+numpad5").unwrap();

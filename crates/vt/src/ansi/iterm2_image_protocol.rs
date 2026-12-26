@@ -148,7 +148,6 @@ fn resize_param(params: &FxHashMap<&str, &str>) -> Option<ResizeCommand> {
             .as_bytes()
             .iter()
             .position(|b: &u8| !b.is_ascii_digit());
-        // .position(|b| !(b'0'..=b'9').contains(&b));
         let (number, unit) = match first_nondigit {
             Some(position) => value.split_at(position),
             None => return Some(ResizeParameter::Cells(str::parse(value).ok()?)),

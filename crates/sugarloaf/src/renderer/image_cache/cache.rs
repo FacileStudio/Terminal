@@ -14,8 +14,8 @@ use super::*;
 #[derive(Clone, Copy, Debug, PartialEq, Default)]
 pub enum AtlasKind {
     #[default]
-    Mask, // R8 format for alpha masks
-    Color, // RGBA format for color glyphs
+    Mask,
+    Color,
 }
 
 #[derive(Default)]
@@ -40,7 +40,7 @@ pub struct Atlas {
     buffer: Vec<u8>,
     fresh: bool,
     dirty: bool,
-    channels: usize, // 1 for mask, 4 for color
+    channels: usize,
 }
 
 impl Atlas {
@@ -330,7 +330,7 @@ impl ImageCache {
                 width,
                 height,
                 atlas_kind,
-                color_atlas_index: 0, // Not used for mask
+                color_atlas_index: 0,
             });
 
             if let Some(data) = request.data() {
@@ -657,7 +657,7 @@ impl ImageCache {
                     region,
                     0,
                     new_atlas.buffer.as_ptr() as *const std::ffi::c_void,
-                    new_size as u64 * 4, // 4 bytes per pixel for RGBA8
+                    new_size as u64 * 4,
                 );
 
                 self.color_atlases.push(ColorAtlasWithTexture {
@@ -792,7 +792,6 @@ impl ImageCache {
     //         );
     //         atlas.dirty = true;
     //     Some(())
-    // }
     #[inline]
     pub fn process_atlases(&mut self, context: &mut Context) {
         match &context.inner {
@@ -943,7 +942,7 @@ impl ImageCache {
                                 0,
                                 atlas_with_texture.atlas.buffer.as_ptr()
                                     as *const std::ffi::c_void,
-                                self.max_texture_size as u64 * 4, // 4 bytes per pixel for RGBA8
+                                self.max_texture_size as u64 * 4,
                             );
 
                             atlas_with_texture.atlas.fresh = false;
@@ -1112,17 +1111,17 @@ mod tests {
     fn test_rgba_buffer_growth_preserves_data() {
         let old_size = 4u16;
         let new_size = 8u16;
-        let channels = 4; // RGBA
+        let channels = 4;
 
         // Create old buffer with test pattern
         let mut old_buffer = vec![0u8; old_size as usize * old_size as usize * channels];
         for y in 0..old_size as usize {
             for x in 0..old_size as usize {
                 let base = (y * old_size as usize + x) * channels;
-                old_buffer[base] = (x * 16) as u8; // R
-                old_buffer[base + 1] = (y * 16) as u8; // G
-                old_buffer[base + 2] = 128; // B
-                old_buffer[base + 3] = 255; // A
+                old_buffer[base] = (x * 16) as u8;
+                old_buffer[base + 1] = (y * 16) as u8;
+                old_buffer[base + 2] = 128;
+                old_buffer[base + 3] = 255;
             }
         }
 
@@ -1199,11 +1198,11 @@ mod tests {
             (1024, 2049, 4096),
             (1024, 4000, 4096),
             (1024, 4096, 4096),
-            (1024, 5000, 4096), // Should cap at 4096 and fail to fit
+            (1024, 5000, 4096),
             (2048, 3000, 4096),
             (2048, 4096, 4096),
             (4096, 4096, 4096),
-            (4096, 5000, 4096), // Already at max
+            (4096, 5000, 4096),
         ];
 
         for (current_size, required_size, expected) in test_cases {

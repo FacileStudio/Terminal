@@ -13,6 +13,8 @@ use crate::watcher::configuration_file_updates;
 ))]
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use raw_window_handle::HasDisplayHandle;
+use std::error::Error;
+use std::time::{Duration, Instant};
 use terminal_backend::clipboard::{Clipboard, ClipboardType};
 use terminal_backend::config::colors::{ColorRgb, NamedColor};
 use terminal_window::application::ApplicationHandler;
@@ -29,8 +31,6 @@ use terminal_window::platform::macos::ActiveEventLoopExtMacOS;
 use terminal_window::platform::macos::WindowExtMacOS;
 use terminal_window::window::WindowId;
 use terminal_window::window::{CursorIcon, Fullscreen};
-use std::error::Error;
-use std::time::{Duration, Instant};
 
 pub struct Application<'a> {
     config: terminal_backend::config::Config,
@@ -43,6 +43,7 @@ pub struct Application<'a> {
     router: Router<'a>,
     scheduler: Scheduler,
     app_id: Option<String>,
+    pub start_quake: bool,
     global_hotkey: Option<crate::global_hotkey::GlobalHotkeys>,
     /// Frontmost app when the quake window was shown, re-activated
     /// when it hides so focus returns where the user was.
@@ -124,6 +125,7 @@ impl Application<'_> {
             router,
             scheduler,
             app_id,
+            start_quake: false,
             global_hotkey: None,
             #[cfg(target_os = "macos")]
             quake_previous_app: None,
@@ -200,7 +202,11 @@ impl Application<'_> {
 
     /// BEL from `route_id`: the audio bell, and the tab indicator when
     /// the tab is not the one being looked at.
-    fn ring_bell(&mut self, window_id: terminal_backend::event::WindowId, route_id: usize) {
+    fn ring_bell(
+        &mut self,
+        window_id: terminal_backend::event::WindowId,
+        route_id: usize,
+    ) {
         if self.config.bell.audio {
             self.handle_audio_bell();
         }
@@ -367,17 +373,19 @@ impl Application<'_> {
             {
                 let scale = monitor.scale_factor();
                 let size: terminal_window::dpi::LogicalSize<f64> =
-                    terminal_window::dpi::PhysicalSize::new(width, height).to_logical(scale);
+                    terminal_window::dpi::PhysicalSize::new(width, height)
+                        .to_logical(scale);
                 let pos: terminal_window::dpi::LogicalPosition<f64> =
-                    terminal_window::dpi::PhysicalPosition::new(x, mpos.y).to_logical(scale);
+                    terminal_window::dpi::PhysicalPosition::new(x, mpos.y)
+                        .to_logical(scale);
                 let _ = window.request_inner_size(size);
                 window.set_outer_position(pos);
             }
             #[cfg(not(target_os = "macos"))]
             {
-                let _ = window.request_inner_size(terminal_window::dpi::PhysicalSize::new(
-                    width, height,
-                ));
+                let _ = window.request_inner_size(
+                    terminal_window::dpi::PhysicalSize::new(width, height),
+                );
                 window.set_outer_position(terminal_window::dpi::PhysicalPosition::new(
                     x, mpos.y,
                 ));
@@ -474,13 +482,19 @@ impl ApplicationHandler<EventPayload> for Application<'_> {
             .or_else(|| event_loop.system_theme());
         update_colors_based_on_theme(&mut self.config, theme);
 
-        self.router.create_window(
-            event_loop,
-            self.event_proxy.clone(),
-            &self.config,
-            None,
-            self.app_id.as_deref(),
-        );
+        if cause == StartCause::Init && self.start_quake {
+            #[cfg(unix)]
+            crate::quake_ipc::start_listener(self.event_proxy.clone());
+            self.toggle_quake_window(event_loop);
+        } else {
+            self.router.create_window(
+                event_loop,
+                self.event_proxy.clone(),
+                &self.config,
+                None,
+                self.app_id.as_deref(),
+            );
+        }
 
         if cause == StartCause::Init {
             self.setup_quake_hotkey();
@@ -652,10 +666,7 @@ impl ApplicationHandler<EventPayload> for Application<'_> {
                     // Image textures (kitty) → separate store, no clone
                     for (image_id, graphic_data) in queues.pending_images {
                         sugarloaf.image_data.insert(
-                            route_image_key(
-                                route_id,
-                                crate::renderer::kitty_image_key(image_id),
-                            ),
+                            route_image_key(route_id, crate::renderer::kitty_image_key(image_id)),
                             terminal_backend::sugarloaf::GraphicDataEntry::from_graphic_data(
                                 graphic_data,
                             ),
@@ -711,9 +722,10 @@ impl ApplicationHandler<EventPayload> for Application<'_> {
                 let has_binding_updates = self.config.bindings != config.bindings;
 
                 let font_library_errors = if has_font_updates {
-                    let new_font_library = terminal_backend::sugarloaf::font::FontLibrary::new(
-                        config.fonts.to_owned(),
-                    );
+                    let new_font_library =
+                        terminal_backend::sugarloaf::font::FontLibrary::new(
+                            config.fonts.to_owned(),
+                        );
                     *self.router.font_library = new_font_library.0;
                     new_font_library.1
                 } else {
@@ -2283,7 +2295,6 @@ impl ApplicationHandler<EventPayload> for Application<'_> {
                             None
                         } else {
                             // The platform's `None` means the IME asked
-                            // for a hidden caret (candidate paging),
                             // NOT end-of-text, which arrives as an
                             // explicit offset.
                             let cursor = match cursor_offset {
@@ -2492,9 +2503,7 @@ impl ApplicationHandler<EventPayload> for Application<'_> {
                     route.window.initial_frame_rendered = true;
                 }
 
-                // let duration = start.elapsed();
                 // println!("Time elapsed in render() is: {:?}", duration);
-                // }
 
                 // Game mode = unlocked framerate, so keep the event loop
                 // spinning. Every other case is vsync-paced: a

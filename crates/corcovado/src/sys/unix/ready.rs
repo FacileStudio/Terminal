@@ -70,10 +70,7 @@ use std::ops;
 // use std::net::TcpStream;
 // use corcovado::unix::UnixReady;
 //
-// let addr = "216.58.193.68:80".parse()?;
-// let socket = TcpStream::connect(&addr)?;
 //
-// let poll = Poll::new()?;
 //
 // poll.register(&socket,
 //               Token(0),

@@ -688,7 +688,7 @@ mod tests {
     fn register_stores_render_hint() {
         let r = GlyphRegistry::new();
         r.register(0x10_0000, glyf(vec![1]), 1000, 1, GlyphLayout::default())
-            .unwrap(); // default narrow
+            .unwrap();
         assert_eq!(r.get(0x10_0000).unwrap().width, 1);
 
         r.register(0x10_0001, glyf(vec![2]), 1000, 2, GlyphLayout::default())

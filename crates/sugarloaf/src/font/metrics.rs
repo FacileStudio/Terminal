@@ -8,7 +8,7 @@ use swash::Metrics as FontIntrospectorMetrics;
 pub struct Metrics {
     /// Recommended cell width for monospace grid
     pub cell_width: u32,
-    /// Recommended cell height for monospace grid  
+    /// Recommended cell height for monospace grid
     pub cell_height: u32,
     /// Distance from bottom of cell to text baseline
     pub cell_baseline: u32,
@@ -150,7 +150,7 @@ impl FaceMetrics {
         font_ref: &swash::FontRef,
         coords: &[i16],
     ) -> Option<f64> {
-        const CJK_WATER_IDEOGRAPH: u32 = 0x6C34; // "水"
+        const CJK_WATER_IDEOGRAPH: u32 = 0x6C34;
 
         // Get character map
         let charmap = font_ref.charmap();
@@ -184,7 +184,7 @@ impl Metrics {
         let cell_height = face.line_height().ceil();
 
         // Split line gap evenly between top and bottom of cell (but doubled as per Rio's original)
-        let half_line_gap = face.line_gap; // Using full line_gap since we doubled it in line_height
+        let half_line_gap = face.line_gap;
 
         // Calculate baseline position from bottom of cell (adjusted for Rio's positive descent)
         // Rio uses positive descent format, baseline = half_line_gap + descent
@@ -359,7 +359,7 @@ impl Metrics {
     pub fn for_rich_text(&self) -> (f32, f32, f32) {
         let ascent = (self.cell_height - self.cell_baseline) as f32;
         let descent = self.cell_baseline as f32;
-        let leading = 0.0; // Already incorporated into cell_height
+        let leading = 0.0;
         (ascent, descent, leading)
     }
 }
@@ -441,7 +441,7 @@ mod tests {
         let primary_face = FaceMetrics {
             cell_width: 10.0,
             ascent: 12.0,
-            descent: 3.0, // Positive in Rio's format
+            descent: 3.0,
             line_gap: 1.0,
             underline_position: Some(-1.0),
             underline_thickness: Some(1.0),
@@ -462,7 +462,7 @@ mod tests {
         let primary_face = FaceMetrics {
             cell_width: 10.0,
             ascent: 12.0,
-            descent: 3.0, // Positive in Rio's format
+            descent: 3.0,
             line_gap: 1.0,
             underline_position: Some(-1.0),
             underline_thickness: Some(1.0),
@@ -476,7 +476,7 @@ mod tests {
         let cjk_face = FaceMetrics {
             cell_width: 12.0,
             ascent: 15.0,
-            descent: 4.0, // Positive in Rio's format
+            descent: 4.0,
             line_gap: 2.0,
             underline_position: Some(-2.0),
             underline_thickness: Some(1.5),
@@ -518,10 +518,10 @@ mod tests {
         };
 
         let cjk_face = FaceMetrics {
-            cell_width: 16.0, // CJK characters are typically double-width
-            ascent: 14.0,     // Often taller
-            descent: 3.0,     // Deeper descent
-            line_gap: 1.0,    // More line spacing
+            cell_width: 16.0,
+            ascent: 14.0,
+            descent: 3.0,
+            line_gap: 1.0,
             underline_position: Some(-1.5),
             underline_thickness: Some(1.2),
             strikethrough_position: Some(7.0),
@@ -554,7 +554,7 @@ mod tests {
         let face = FaceMetrics {
             cell_width: 10.0,
             ascent: 12.0,
-            descent: 4.0, // Positive in Rio's format (not negative like typical typography)
+            descent: 4.0,
             line_gap: 2.0,
             underline_position: None,
             underline_thickness: None,
@@ -575,9 +575,9 @@ mod tests {
 
         // Verify rich text format conversion
         let (ascent, descent, leading) = metrics.for_rich_text();
-        assert_eq!(ascent, 14.0); // cell_height - cell_baseline = 20 - 6
-        assert_eq!(descent, 6.0); // cell_baseline
-        assert_eq!(leading, 0.0); // Already incorporated
+        assert_eq!(ascent, 14.0);
+        assert_eq!(descent, 6.0);
+        assert_eq!(leading, 0.0);
     }
 
     #[test]
@@ -587,7 +587,7 @@ mod tests {
             ascent: 12.0,
             descent: 3.0,
             line_gap: 1.0,
-            underline_position: Some(-2.0), // Below baseline
+            underline_position: Some(-2.0),
             underline_thickness: Some(1.5),
             strikethrough_position: None,
             strikethrough_thickness: None,
@@ -608,7 +608,7 @@ mod tests {
         assert_eq!(metrics.cell_height, 17);
         assert_eq!(metrics.cell_baseline, 4);
         assert_eq!(metrics.underline_position, 15);
-        assert_eq!(metrics.underline_thickness, 1); // Truncated from 1.5
+        assert_eq!(metrics.underline_thickness, 1);
     }
 
     #[test]
@@ -620,7 +620,7 @@ mod tests {
             line_gap: 1.0,
             underline_position: None,
             underline_thickness: None,
-            strikethrough_position: Some(6.0), // Above baseline
+            strikethrough_position: Some(6.0),
             strikethrough_thickness: Some(1.2),
             cap_height: Some(9.0),
             ex_height: Some(6.0),
@@ -633,7 +633,7 @@ mod tests {
         let top_to_baseline = metrics.cell_height - metrics.cell_baseline;
         let expected_strikethrough_pos = (top_to_baseline as f32 - 6.0).round() as u32;
         assert_eq!(metrics.strikethrough_position, expected_strikethrough_pos);
-        assert_eq!(metrics.strikethrough_thickness, 1); // Rounded down from 1.2
+        assert_eq!(metrics.strikethrough_thickness, 1);
     }
 
     #[test]
@@ -683,7 +683,7 @@ mod tests {
         };
 
         let noto_cjk_face = FaceMetrics {
-            cell_width: 19.2, // Double width for CJK
+            cell_width: 19.2,
             ascent: 13.8,
             descent: 3.2,
             line_gap: 1.2,
@@ -767,7 +767,7 @@ mod tests {
             strikethrough_thickness: Some(1.0),
             cap_height: Some(7.5),
             ex_height: Some(5.0),
-            ic_width: Some(16.0), // Latin font with measured CJK width
+            ic_width: Some(16.0),
         };
 
         let cjk_face = FaceMetrics {
@@ -781,7 +781,7 @@ mod tests {
             strikethrough_thickness: Some(1.2),
             cap_height: Some(10.0),
             ex_height: Some(7.0),
-            ic_width: Some(32.0), // CJK font with measured CJK width
+            ic_width: Some(32.0),
         };
 
         let adjustment =
@@ -819,7 +819,7 @@ mod tests {
         metrics.apply_cell_height_adjustment(new_height);
 
         assert_eq!(metrics.cell_height, new_height);
-        assert_eq!(metrics.cell_baseline, original_baseline + 5); // Half the difference
+        assert_eq!(metrics.cell_baseline, original_baseline + 5);
         assert_eq!(metrics.underline_position, original_underline + 5);
         assert_eq!(metrics.strikethrough_position, original_strikethrough + 5);
 
@@ -842,7 +842,7 @@ mod tests {
             strikethrough_thickness: None,
             cap_height: None,
             ex_height: None,
-            ic_width: None, // Not provided
+            ic_width: None,
         };
 
         let face_with_ic = FaceMetrics {
@@ -856,7 +856,7 @@ mod tests {
             strikethrough_thickness: None,
             cap_height: None,
             ex_height: None,
-            ic_width: Some(20.0), // Provided
+            ic_width: Some(20.0),
         };
 
         // Test font size adjustment with estimated vs provided ic_width
@@ -878,7 +878,7 @@ mod tests {
         let face = FaceMetrics {
             cell_width: 10.0,
             ascent: 12.0,
-            descent: 4.0, // Positive in Rio (would be -4.0 in typical typography)
+            descent: 4.0,
             line_gap: 2.0,
             underline_position: None,
             underline_thickness: None,

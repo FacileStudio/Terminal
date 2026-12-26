@@ -4,8 +4,8 @@ use x11rb::x11_utils::Serialize;
 impl XConnection {
     pub fn send_client_msg(
         &self,
-        window: xproto::Window, // The window this is "about"; not necessarily this window
-        target_window: xproto::Window, // The window we're sending to
+        window: xproto::Window,
+        target_window: xproto::Window,
         message_type: xproto::Atom,
         event_mask: Option<xproto::EventMask>,
         data: impl Into<xproto::ClientMessageData>,

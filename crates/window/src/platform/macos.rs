@@ -550,9 +550,7 @@ pub fn activate_application(pid: i32) {
     };
     if let Some(app) = app {
         unsafe {
-            app.activateWithOptions(
-                objc2_app_kit::NSApplicationActivationOptions::empty(),
-            )
+            app.activateWithOptions(objc2_app_kit::NSApplicationActivationOptions::empty())
         };
     }
 }
