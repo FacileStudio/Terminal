@@ -2,20 +2,9 @@ use crate::config::Shell;
 
 #[inline]
 pub fn default_shell() -> Shell {
-    #[cfg(not(target_os = "windows"))]
-    {
-        Shell {
-            program: None,
-            args: vec![String::from("--login")],
-        }
-    }
-
-    #[cfg(target_os = "windows")]
-    {
-        Shell {
-            program: Some(String::from("powershell")),
-            args: vec![],
-        }
+    Shell {
+        program: None,
+        args: vec![String::from("--login")],
     }
 }
 
@@ -31,20 +20,9 @@ pub fn default_working_dir() -> Option<String> {
 
 #[inline]
 pub fn default_editor() -> Shell {
-    #[cfg(not(target_os = "windows"))]
-    {
-        Shell {
-            program: Some(String::from("vi")),
-            args: vec![],
-        }
-    }
-
-    #[cfg(target_os = "windows")]
-    {
-        Shell {
-            program: Some(String::from("notepad")),
-            args: vec![],
-        }
+    Shell {
+        program: Some(String::from("vi")),
+        args: vec![],
     }
 }
 

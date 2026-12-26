@@ -1,11 +1,8 @@
-// Part of this file was originally taken from Alacritty
-// https://github.com/alacritty/alacritty/blob/34b5dbacd28cd1abaedf1d81cc0ebe57aa44a086/alacritty/src/input.rs
-// which is licensed under Apache 2.0 license.
-
 use std::collections::hash_map::RandomState;
 use std::time::Instant;
 use std::{collections::HashSet, mem};
 
+use terminal_window::dpi::PhysicalPosition;
 use terminal_window::event::{ElementState, MouseButton, Touch, TouchPhase};
 
 use crate::bindings::FontSizeAction;
@@ -24,14 +21,9 @@ pub enum TouchPurpose {
 }
 
 const FONT_SIZE_STEP: f32 = 1.00;
-
-/// Touch zoom speed.
 const TOUCH_ZOOM_FACTOR: f32 = 1.0;
-
-/// Distance before a touch input is considered a drag.
 pub const MAX_TAP_DISTANCE: f64 = 5.;
 
-/// Touch zooming state.
 #[derive(Debug)]
 pub struct TouchZoom {
     slots: (Touch, Touch),
@@ -46,19 +38,21 @@ impl TouchZoom {
         }
     }
 
-    /// Get slot distance change since last update.
     pub fn font_delta(&mut self, slot: Touch) -> f32 {
-        let old_distance = self.distance();
+        let dist = |s: &(Touch, Touch)| {
+            let dx = s.0.location.x - s.1.location.x;
+            let dy = s.0.location.y - s.1.location.y;
+            dx.hypot(dy) as f32
+        };
+        let old_distance = dist(&self.slots);
 
-        // Update touch slots.
         if slot.id == self.slots.0.id {
             self.slots.0 = slot;
         } else {
             self.slots.1 = slot;
         }
 
-        // Calculate font change in `FONT_SIZE_STEP` increments.
-        let delta = (self.distance() - old_distance) * TOUCH_ZOOM_FACTOR + self.fractions;
+        let delta = (dist(&self.slots) - old_distance) * TOUCH_ZOOM_FACTOR + self.fractions;
         let font_delta =
             (delta.abs() / FONT_SIZE_STEP).floor() * FONT_SIZE_STEP * delta.signum();
         self.fractions = delta - font_delta;
@@ -66,19 +60,11 @@ impl TouchZoom {
         font_delta
     }
 
-    /// Get active touch slots.
     pub fn slots(&self) -> HashSet<u64, RandomState> {
         let mut set = HashSet::default();
         set.insert(self.slots.0.id);
         set.insert(self.slots.1.id);
         set
-    }
-
-    /// Calculate distance between slots.
-    fn distance(&self) -> f32 {
-        let delta_x = self.slots.0.location.x - self.slots.1.location.x;
-        let delta_y = self.slots.0.location.y - self.slots.1.location.y;
-        delta_x.hypot(delta_y) as f32
     }
 }
 
@@ -89,9 +75,7 @@ pub fn on_touch(
     clipboard: &mut terminal_backend::clipboard::Clipboard,
 ) {
     match touch.phase {
-        TouchPhase::Started => {
-            on_touch_start(route, touch, clipboard);
-        }
+        TouchPhase::Started => on_touch_start(route, touch),
         TouchPhase::Moved => on_touch_motion(route, touch, clipboard),
         TouchPhase::Ended | TouchPhase::Cancelled => {
             on_touch_end(route, touch, clipboard)
@@ -100,11 +84,7 @@ pub fn on_touch(
 }
 
 #[inline]
-fn on_touch_start(
-    route: &mut Route,
-    touch: Touch,
-    _clipboard: &mut terminal_backend::clipboard::Clipboard,
-) {
+fn on_touch_start(route: &mut Route, touch: Touch) {
     let touch_purpose = route.window.screen.touch_purpose();
     *touch_purpose = match mem::take(touch_purpose) {
         TouchPurpose::None => TouchPurpose::Tap(touch),
@@ -122,88 +102,62 @@ fn on_touch_start(
     };
 }
 
+fn simulate_tap_click(
+    route: &mut Route,
+    location: PhysicalPosition<f64>,
+    clipboard: &mut terminal_backend::clipboard::Clipboard,
+    release: bool,
+) {
+    let layout = route.window.screen.sugarloaf.window_size();
+    let screen = &mut route.window.screen;
+    screen.mouse.x = location.x.clamp(0.0, layout.width.into());
+    screen.mouse.y = location.y.clamp(0.0, layout.height.into());
+    screen.mouse.last_click_timestamp = Instant::now();
+    screen.mouse.last_click_button = MouseButton::Left;
+    screen.mouse.click_state = ClickState::Click;
+    screen.mouse.left_button_state = ElementState::Pressed;
+    let pos = screen.mouse_position(0);
+    screen.on_left_click(pos, clipboard);
+    if release {
+        screen.mouse.click_state = ClickState::None;
+        screen.mouse.left_button_state = ElementState::Released;
+    }
+}
+
 #[inline]
 fn on_touch_motion(
     route: &mut Route,
     touch: Touch,
     clipboard: &mut terminal_backend::clipboard::Clipboard,
 ) {
-    let touch_purpose = route.window.screen.touch_purpose();
-    match touch_purpose {
-        TouchPurpose::None => (),
-        // Handle transition from tap to scroll/select.
+    match route.window.screen.touch_purpose() {
         TouchPurpose::Tap(start) => {
-            let delta_x = touch.location.x - start.location.x;
-            let delta_y = touch.location.y - start.location.y;
-            if delta_x.abs() > MAX_TAP_DISTANCE {
-                log::info!("tap to select");
-                // Update gesture state.
-                let start_location = start.location;
-                *touch_purpose = TouchPurpose::Select(*start);
-
-                let layout = route.window.screen.sugarloaf.window_size();
-
-                // Start simulated mouse input.
-                let x = start_location.x.clamp(0.0, layout.width.into());
-                let y = start_location.y.clamp(0.0, layout.height.into());
-
-                route.window.screen.mouse.x = x;
-                route.window.screen.mouse.y = y;
-
-                let now = Instant::now();
-                route.window.screen.mouse.last_click_timestamp = now;
-                route.window.screen.mouse.last_click_button = MouseButton::Left;
-
-                route.window.screen.mouse.click_state = ClickState::Click;
-                route.window.screen.mouse.left_button_state = ElementState::Pressed;
-                route
-                    .window
-                    .screen
-                    .on_left_click(route.window.screen.mouse_position(0), clipboard);
-
-                // Apply motion since touch start.
+            let start = *start;
+            if (touch.location.x - start.location.x).abs() > MAX_TAP_DISTANCE {
+                *route.window.screen.touch_purpose() = TouchPurpose::Select(start);
+                simulate_tap_click(route, start.location, clipboard, false);
                 on_touch_motion(route, touch, clipboard);
-            } else if delta_y.abs() > MAX_TAP_DISTANCE {
-                log::info!("tap to scroll");
-                // Update gesture state.
-                *touch_purpose = TouchPurpose::Scroll(*start);
-                // Apply motion since touch start.
+            } else if (touch.location.y - start.location.y).abs() > MAX_TAP_DISTANCE {
+                *route.window.screen.touch_purpose() = TouchPurpose::Scroll(start);
                 on_touch_motion(route, touch, clipboard);
-            } else {
-                log::info!("tap normal");
             }
         }
         TouchPurpose::Zoom(zoom) => {
-            let font_delta = zoom.font_delta(touch);
-            if font_delta >= 0. {
-                route
-                    .window
-                    .screen
-                    .change_font_size(FontSizeAction::Increase);
-            } else {
-                route
-                    .window
-                    .screen
-                    .change_font_size(FontSizeAction::Decrease);
-            }
-            log::info!("zoom motion: {}", font_delta);
+            let delta = zoom.font_delta(touch);
+            let action = if delta >= 0. { FontSizeAction::Increase } else { FontSizeAction::Decrease };
+            route.window.screen.change_font_size(action);
         }
         TouchPurpose::Scroll(last_touch) => {
-            // Calculate delta and update last touch position.
             let delta_y = touch.location.y - last_touch.location.y;
-            *touch_purpose = TouchPurpose::Scroll(touch);
+            *route.window.screen.touch_purpose() = TouchPurpose::Scroll(touch);
             route.window.screen.scroll(0., delta_y);
-            log::info!("scroll motion: {}", delta_y);
         }
         TouchPurpose::Select(_) => {
             let layout = route.window.screen.sugarloaf.window_size();
-            let x = touch.location.x.clamp(0.0, layout.width.into());
-            let y = touch.location.y.clamp(0.0, layout.height.into());
-            route.window.screen.mouse.x = x;
-            route.window.screen.mouse.y = y;
-            log::info!("select motion");
+            route.window.screen.mouse.x = touch.location.x.clamp(0.0, layout.width.into());
+            route.window.screen.mouse.y = touch.location.y.clamp(0.0, layout.height.into());
         }
-        TouchPurpose::Invalid(_) => (),
+        TouchPurpose::None | TouchPurpose::Invalid(_) => (),
     }
 }
 
@@ -217,59 +171,28 @@ fn on_touch_end(
 
     let touch_purpose = route.window.screen.touch_purpose();
     match touch_purpose {
-        // Simulate LMB clicks.
         TouchPurpose::Tap(start) => {
-            let start_location = start.location;
+            let location = start.location;
             *touch_purpose = Default::default();
-
-            let layout = route.window.screen.sugarloaf.window_size();
-
-            let x = start_location.x.clamp(0.0, layout.width.into());
-            let y = start_location.y.clamp(0.0, layout.height.into());
-
-            route.window.screen.mouse.x = x;
-            route.window.screen.mouse.y = y;
-
-            let now = Instant::now();
-            route.window.screen.mouse.last_click_timestamp = now;
-            route.window.screen.mouse.last_click_button = MouseButton::Left;
-
-            route.window.screen.mouse.click_state = ClickState::Click;
-            route.window.screen.mouse.left_button_state = ElementState::Pressed;
-            route
-                .window
-                .screen
-                .on_left_click(route.window.screen.mouse_position(0), clipboard);
-            route.window.screen.mouse.click_state = ClickState::None;
-            route.window.screen.mouse.left_button_state = ElementState::Released;
-            log::info!("tap end");
+            simulate_tap_click(route, location, clipboard, true);
         }
-        // Invalidate zoom once a finger was released.
         TouchPurpose::Zoom(zoom) => {
             let mut slots = zoom.slots();
             slots.remove(&touch.id);
             *touch_purpose = TouchPurpose::Invalid(slots);
-            log::info!("zoom end");
         }
-        // Reset touch state once all slots were released.
         TouchPurpose::Invalid(slots) => {
             slots.remove(&touch.id);
             if slots.is_empty() {
                 *touch_purpose = Default::default();
             }
         }
-        // Release simulated LMB.
         TouchPurpose::Select(_) => {
             *touch_purpose = Default::default();
             route.window.screen.mouse.click_state = ClickState::None;
             route.window.screen.mouse.left_button_state = ElementState::Released;
-            log::info!("select end");
         }
-        // Reset touch state on scroll finish.
-        TouchPurpose::Scroll(_) => {
-            *touch_purpose = Default::default();
-            log::info!("scroll end");
-        }
+        TouchPurpose::Scroll(_) => *touch_purpose = Default::default(),
         TouchPurpose::None => (),
     }
 }

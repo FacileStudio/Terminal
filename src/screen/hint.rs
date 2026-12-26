@@ -25,27 +25,18 @@ pub fn visible_regex_match_iter<'a, T: terminal_backend::event::EventListener>(
         .take_while(move |rm| rm.start().row <= viewport_end)
 }
 
-/// Visible hint match tracking.
 #[derive(Default)]
 pub struct HintMatches<'a> {
-    /// All visible matches.
     matches: Cow<'a, [Match]>,
-
-    /// Index of the last match checked.
-    #[allow(dead_code)]
-    index: usize,
 }
 
 impl<'a> HintMatches<'a> {
-    /// Create new renderable matches iterator..
     pub fn new(matches: impl Into<Cow<'a, [Match]>>) -> Self {
         Self {
             matches: matches.into(),
-            index: 0,
         }
     }
 
-    /// Create from regex matches on term visible part.
     #[inline]
     pub fn visible_regex_matches<T: terminal_backend::event::EventListener>(
         term: &Crosswords<T>,
@@ -53,23 +44,6 @@ impl<'a> HintMatches<'a> {
     ) -> Self {
         let matches = visible_regex_match_iter(term, dfas).collect::<Vec<_>>();
         Self::new(matches)
-    }
-
-    /// Advance the regex tracker to the next point.
-    ///
-    /// This will return `true` if the point passed is part of a regex match.
-    #[allow(dead_code)]
-    pub fn advance(&mut self, point: Pos) -> bool {
-        while let Some(bounds) = self.get(self.index) {
-            if bounds.start() > &point {
-                break;
-            } else if bounds.end() < &point {
-                self.index += 1;
-            } else {
-                return true;
-            }
-        }
-        false
     }
 }
 
