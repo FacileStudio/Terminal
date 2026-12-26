@@ -6,6 +6,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-26
+
+### Changed
+
+- Split `crates/backend`, `src/renderer`, `src/router`, `src/context`, `src/layout`, `src/bindings`, `src/hints`, `src/screen`, and `src/application` into focused submodules, cutting the filet baseline by 355 findings.
+
+### Removed
+
+- Dead Windows and WASM manifest sections, orphaned `src/renderer/font_cache.rs`, and unused helper methods and re-exports.
+
 ## [0.1.0] - 2026-12-26
 
 ### Added
