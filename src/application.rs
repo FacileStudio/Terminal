@@ -925,27 +925,28 @@ impl ApplicationHandler<EventPayload> for Application<'_> {
             }
             RioEventType::Rio(RioEvent::ProgressReport(report)) => {
                 if let Some(route) = self.router.routes.get_mut(&window_id) {
+                    let state = report.state;
+                    route.window.screen.renderer.progress_bar.set(report);
                     if let Some(island) = &mut route.window.screen.renderer.island {
-                        let state = report.state;
                         island.set_progress_report(report);
-                        route.request_overlay_redraw();
+                    }
+                    route.request_overlay_redraw();
 
-                        let timer_id = TimerId::new(
-                            Topic::ProgressTimeout,
-                            u64::from(window_id) as usize,
+                    let timer_id = TimerId::new(
+                        Topic::ProgressTimeout,
+                        u64::from(window_id) as usize,
+                    );
+                    self.scheduler.unschedule(timer_id);
+                    if state != terminal_backend::event::ProgressState::Remove {
+                        self.scheduler.schedule(
+                            EventPayload::new(
+                                RioEventType::Rio(RioEvent::Render),
+                                window_id,
+                            ),
+                            PROGRESS_BAR_TIMEOUT,
+                            false,
+                            timer_id,
                         );
-                        self.scheduler.unschedule(timer_id);
-                        if state != terminal_backend::event::ProgressState::Remove {
-                            self.scheduler.schedule(
-                                EventPayload::new(
-                                    RioEventType::Rio(RioEvent::Render),
-                                    window_id,
-                                ),
-                                PROGRESS_BAR_TIMEOUT,
-                                false,
-                                timer_id,
-                            );
-                        }
                     }
                 }
             }
@@ -1613,7 +1614,9 @@ impl ApplicationHandler<EventPayload> for Application<'_> {
                             }
 
                             #[cfg(target_os = "macos")]
-                            if route.window.screen.allow_manual_dragging {
+                            if route.window.screen.allow_manual_dragging
+                                && !route.window.screen.is_chromeless_single_tab()
+                            {
                                 use crate::renderer::island::ISLAND_HEIGHT;
                                 let scale = route.window.screen.sugarloaf.scale_factor();
                                 if route.window.screen.mouse.y

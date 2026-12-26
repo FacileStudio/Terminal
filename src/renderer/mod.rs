@@ -13,6 +13,7 @@ pub mod confirm_quit;
 pub mod custom_cursor;
 pub mod helpers;
 pub mod island;
+pub mod progress_bar;
 pub mod scrollbar;
 pub mod search;
 pub mod trail_cursor;
@@ -184,6 +185,7 @@ pub struct Renderer {
     pub assistant: assistant::AssistantOverlay,
     pub confirm_quit: confirm_quit::ConfirmQuit,
     pub confirm_paste: confirm_paste::ConfirmPaste,
+    pub progress_bar: progress_bar::ProgressBar,
     pub scrollbar: scrollbar::Scrollbar,
     #[allow(unused)]
     pub option_as_alt: String,
@@ -278,6 +280,7 @@ impl Renderer {
                 config.paste_protection,
                 config.paste_bracketed_safe,
             ),
+            progress_bar: progress_bar::ProgressBar::default(),
             scrollbar: scrollbar::Scrollbar::new(config.enable_scroll_bar),
             is_game_mode_enabled: config.renderer.strategy.is_game(),
             custom_mouse_cursor: config.effects.custom_mouse_cursor,
@@ -842,6 +845,13 @@ impl Renderer {
         self.confirm_paste.render(
             sugarloaf,
             (window_size.width, window_size.height, scale_factor),
+        );
+
+        self.progress_bar.render(
+            sugarloaf,
+            window_size.width,
+            scale_factor,
+            &self.named_colors,
         );
 
         // Render scrollbars for each panel

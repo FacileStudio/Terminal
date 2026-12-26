@@ -2895,6 +2895,16 @@ impl Screen<'_> {
     }
 
     #[inline]
+    pub fn is_chromeless_single_tab(&self) -> bool {
+        matches!(
+            self.renderer.decorations,
+            terminal_backend::config::window::Decorations::Buttonless
+                | terminal_backend::config::window::Decorations::Disabled
+        ) && self.renderer.navigation.hide_if_single
+            && self.ctx().len() <= 1
+    }
+
+    #[inline]
     pub fn take_chrome_press(&mut self) -> Option<ChromePress> {
         self.last_chrome_press.take()
     }
@@ -3007,7 +3017,9 @@ impl Screen<'_> {
                 return true;
             }
 
-            if self.renderer.navigation.chrome_band_reserved(num_tabs) {
+            if !self.is_chromeless_single_tab()
+                && self.renderer.navigation.chrome_band_reserved(num_tabs)
+            {
                 // Same contract as the visible island's chrome regions:
                 // left starts a drag / validates a double-click, right
                 // is consumed without an action. Letting a right-click
@@ -5015,8 +5027,20 @@ impl Screen<'_> {
                     self.mark_dirty();
                 }
                 HintInternalAction::Open => {
-                    let target = self.hint_open_target(hint_match);
-                    self.open_with_default_handler(&target);
+                    let cwd = self
+                        .context_manager
+                        .current()
+                        .terminal
+                        .lock()
+                        .current_directory
+                        .clone();
+                    if !crate::editor_open::try_open_hint_in_editor(
+                        &hint_match.text,
+                        cwd.as_deref(),
+                    ) {
+                        let target = self.hint_open_target(hint_match);
+                        self.open_with_default_handler(&target);
+                    }
                 }
             },
             HintAction::Command { command } => {

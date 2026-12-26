@@ -29,7 +29,6 @@ criterion = { workspace = true }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 bitflags = { workspace = true }
-futures = { workspace = true }
 corcovado = { workspace = true }
 regex = { workspace = true }
 onig = { workspace = true }
@@ -50,7 +49,6 @@ terminal-unicode = { workspace = true }
 url = { workspace = true }
 smallvec = { workspace = true }
 terminal-window = { workspace = true }
-lru = "0.16.0"
 
 [target.'cfg(all(not(target_os = "macos"), not(target_os = "windows")))'.dependencies]
 cpal = { version = "0.15", optional = true }
@@ -181,7 +179,6 @@ serde = { version = "1.0.229", features = ["derive"] }
 wgpu = "30.0.2"
 libc = "0.2.191"
 smol_str = "0.3.7"
-futures = "0.3.34"
 zbus = "4.4.0"
 bitflags = "2.9.0"
 log = "0.4.35"
